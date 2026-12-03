@@ -84,9 +84,16 @@ async function sintetiza(input: string): Promise<{ mp3: Buffer; voz: string } | 
 
 export async function POST(req: NextRequest) {
   try {
-    const { texto } = (await req.json()) as { texto?: string };
-    if (!texto || !texto.trim()) {
+    const body = (await req.json()) as { texto?: unknown };
+    const texto = typeof body.texto === 'string' ? body.texto : '';
+    if (!texto.trim()) {
       return NextResponse.json({ error: 'sin texto' }, { status: 400 });
+    }
+    if (texto.length > 3400) {
+      return NextResponse.json(
+        { error: 'texto demasiado largo para sintetizar en una sola respuesta' },
+        { status: 413 }
+      );
     }
 
     const partes = trozos(texto);
