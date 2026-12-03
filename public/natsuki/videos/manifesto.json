@@ -1,0 +1,25 @@
+{
+  "denim": [
+    "habla",
+    "idle"
+  ],
+  "gala": [
+    "idle"
+  ],
+  "clasico": [
+    "habla",
+    "idle"
+  ],
+  "deportivo": [
+    "habla",
+    "idle"
+  ],
+  "lucy": [
+    "habla",
+    "idle"
+  ],
+  "neon": [
+    "idle",
+    "habla"
+  ]
+}
