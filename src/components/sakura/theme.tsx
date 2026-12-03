@@ -49,7 +49,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     } catch {
       /* sin almacenamiento */
     }
-    // el script inline ya aplicó la clase; aquí solo sincronizamos el estado
+    // el script inline ya aplicó la clase; sincronizamos el estado inicial
+    // con la preferencia persistida después de hidratar (SSR-safe).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setThemeState(document.documentElement.classList.contains('dark') ? 'dark' : saved);
     // por si el script no corrió (navegadores sin JS de almacenamiento)
     apply(saved, false);
