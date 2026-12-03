@@ -5,9 +5,11 @@ on:
     branches:
       - main
       - "maintenance/**"
+      - "feature/**"
   pull_request:
     branches:
       - main
+      - "maintenance/**"
 
 permissions:
   contents: read
