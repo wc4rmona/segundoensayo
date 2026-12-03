@@ -1,0 +1,707 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-inter), "Inter", "Segoe UI", Arial, sans-serif;
+  --font-mono: var(--font-jbmono), "JetBrains Mono", "Courier New", monospace;
+  --color-ring: var(--ring);
+  --color-border: var(--border);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+:root {
+  --radius: 0.75rem;
+  --ring: #3e7bfa;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    background: var(--sk-page);
+    color: var(--sk-text);
+    font-family: var(--font-inter), "Inter", "Segoe UI", Arial, sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* ==================== sistema de diseño SAKURA · DOS TEMAS ====================
+   OSCURO  → dashboard 7.mp4 ("Amplio", negro): página #000, cards #121217
+   CLARO   → dashboard 6.mp4 (crema cálido): página #E8E4DB, cards #FBF9F3,
+             topbar-píldora oscura flotante, botones negros, sombras suaves
+   (todo dentro de @layer components para que las utilidades de Tailwind ganen) */
+
+@layer components {
+/* --------------------------------- claro --------------------------------- */
+:root {
+  --sk-page: #e8e4db;
+  --sk-shell: #f1ede4;
+  --sk-card: #fbf9f3;
+  --sk-nested: #f3efe6;
+  --sk-track: #e7e1d4;
+  --sk-sector: #f0ebe0;
+  --sk-border: #e3dccc;
+  --sk-border2: #d7cfbd;
+  --sk-soft: #f4f0e6;
+  --sk-hover: #f1ece0;
+  --sk-seg-active: #1c1917;
+  --sk-seg-active-tx: #ffffff;
+  --sk-text: #211e18;
+  --sk-body: #5b564c;
+  --sk-mut: #8a8478;
+  --sk-dim: #a8a193;
+  --sk-blue: #3e7bfa;
+  --sk-blue-soft: #2563eb;
+  --sk-accent: #1c1917;
+  --sk-accent-hover: #35302a;
+  --sk-accent-fg: #ffffff;
+  --sk-navbg: #1c1917;
+  --sk-navborder: #2c2822;
+  --sk-navtx: rgba(255, 255, 255, 0.62);
+  --sk-navtx-hi: rgba(255, 255, 255, 0.9);
+  --sk-navpill: #f7f4ec;
+  --sk-navpill-tx: #1c1917;
+  --sk-navpill-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+  --sk-green: #0e9f6e;
+  --sk-red: #e5484d;
+  --sk-amber: #c07608;
+  --sk-orange: #e8763a;
+  --sk-violet: #7c5cf0;
+  --sk-pink: #db3e8c;
+  --sk-teal: #0d9488;
+  --sk-red-soft: #d93036;
+  --sk-flash-up: rgba(14, 159, 110, 0.11);
+  --sk-flash-dn: rgba(229, 72, 77, 0.10);
+  --sk-card-shadow: 0 1px 2px rgba(46, 38, 26, 0.05), 0 10px 28px rgba(46, 38, 26, 0.08);
+  --sk-shell-shadow: 0 24px 70px rgba(60, 48, 30, 0.12);
+  --sk-selection: rgba(219, 62, 140, 0.22);
+}
+
+/* --------------------------------- oscuro --------------------------------- */
+.dark {
+  --sk-page: #000000;
+  --sk-shell: #0a0a0e;
+  --sk-card: #121217;
+  --sk-nested: #17171d;
+  --sk-track: #1b1b22;
+  --sk-sector: #11141d;
+  --sk-border: #1e1e26;
+  --sk-border2: #23232b;
+  --sk-soft: #15151b;
+  --sk-hover: #1c1c23;
+  --sk-seg-active: #26262e;
+  --sk-seg-active-tx: #ffffff;
+  --sk-text: #f4f4f7;
+  --sk-body: #b4b4bf;
+  --sk-mut: #8a8a96;
+  --sk-dim: #5f5f6b;
+  --sk-blue: #3e7bfa;
+  --sk-blue-soft: #7ca6ff;
+  --sk-accent: #3e7bfa;
+  --sk-accent-hover: #4f89ff;
+  --sk-accent-fg: #ffffff;
+  --sk-navbg: #15151b;
+  --sk-navborder: #23232b;
+  --sk-navtx: var(--sk-mut);
+  --sk-navtx-hi: var(--sk-body);
+  --sk-navpill: #3e7bfa;
+  --sk-navpill-tx: #ffffff;
+  --sk-navpill-shadow: 0 4px 14px rgba(62, 123, 250, 0.35);
+  --sk-green: #2fd576;
+  --sk-red: #f4506a;
+  --sk-amber: #f5b93e;
+  --sk-orange: #ff9e5a;
+  --sk-violet: #a78bfa;
+  --sk-pink: #f472b6;
+  --sk-teal: #38cfcb;
+  --sk-red-soft: #ff7c8f;
+  --sk-flash-up: rgba(47, 213, 118, 0.15);
+  --sk-flash-dn: rgba(244, 80, 106, 0.15);
+  --sk-card-shadow: 0 0 0 1px rgba(255, 255, 255, 0.012);
+  --sk-shell-shadow: 0 0 0 1px rgba(255, 255, 255, 0.015), 0 24px 80px rgba(0, 0, 0, 0.55);
+  --sk-selection: rgba(244, 114, 182, 0.28);
+}
+
+::selection {
+  background: var(--sk-selection);
+}
+
+/* transición suave al alternar el tema (se activa con .sk-theming en <html>) */
+html.sk-theming,
+html.sk-theming *,
+html.sk-theming *::before,
+html.sk-theming *::after {
+  transition:
+    background-color 0.42s ease,
+    background 0.42s ease,
+    border-color 0.42s ease,
+    color 0.3s ease,
+    fill 0.35s ease,
+    stroke 0.35s ease,
+    box-shadow 0.42s ease !important;
+  transition-delay: 0s !important;
+}
+
+/* ------- contenedor flotante (el "dashboard" en sí) ------- */
+.sk-shell {
+  background: var(--sk-shell);
+  border: 1px solid var(--sk-border);
+  border-radius: 24px;
+  box-shadow: var(--sk-shell-shadow);
+}
+
+/* ---------------------------------- cards ---------------------------------- */
+.sk-card {
+  background: var(--sk-card);
+  border: 1px solid var(--sk-border);
+  border-radius: 16px;
+  box-shadow: var(--sk-card-shadow);
+}
+.sk-card-h:hover {
+  border-color: var(--sk-border2);
+  background: var(--sk-hover);
+}
+
+/* bloque anidado dentro de card (filas de regla, tiles, sub-cards) */
+.sk-row {
+  background: var(--sk-nested);
+  border: 1px solid var(--sk-border2);
+  border-radius: 12px;
+}
+
+/* etiqueta de card (estilo "Ad wallet" / "Fans gained") */
+.sk-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--sk-mut);
+  letter-spacing: 0.1px;
+}
+.sk-label small {
+  color: var(--sk-dim);
+  font-weight: 500;
+  font-size: 11px;
+}
+
+/* título de sección dentro de card */
+.sk-sec-t {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.1px;
+  color: var(--sk-text);
+}
+.sk-sec-t small {
+  color: var(--sk-dim);
+  font-weight: 500;
+  font-size: 11.5px;
+  letter-spacing: 0;
+}
+
+/* ---------------------------------- chips ---------------------------------- */
+.sk-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--sk-border2);
+  background: var(--sk-soft);
+  border-radius: 999px;
+  padding: 4px 11px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--sk-body);
+  white-space: nowrap;
+}
+.sk-chip > b {
+  color: var(--sk-text);
+  font-weight: 700;
+}
+.sk-chip.gold > b { color: var(--sk-amber); }
+.sk-chip.purp > b { color: var(--sk-violet); }
+.sk-chip.green > b { color: var(--sk-green); }
+.sk-chip.pink > b { color: var(--sk-pink); }
+
+/* ----------------------------- pills de estado ----------------------------- */
+.sk-pill,
+.sk-estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  border-radius: 999px;
+  padding: 3px 9px;
+  white-space: nowrap;
+}
+.sk-pill { font-size: 11px; padding: 3.5px 11px; }
+.sk-estado.c-slate { background: color-mix(in srgb, var(--sk-mut) 12%, transparent);  color: var(--sk-mut);       border: 1px solid color-mix(in srgb, var(--sk-mut) 24%, transparent); }
+.sk-estado.c-amber { background: color-mix(in srgb, var(--sk-amber) 12%, transparent); color: var(--sk-amber);   border: 1px solid color-mix(in srgb, var(--sk-amber) 26%, transparent); }
+.sk-estado.c-green { background: color-mix(in srgb, var(--sk-green) 12%, transparent); color: var(--sk-green);   border: 1px solid color-mix(in srgb, var(--sk-green) 26%, transparent); }
+.sk-estado.c-blue  { background: color-mix(in srgb, var(--sk-blue) 13%, transparent);  color: var(--sk-blue-soft); border: 1px solid color-mix(in srgb, var(--sk-blue) 28%, transparent); }
+.sk-estado.c-red   { background: color-mix(in srgb, var(--sk-red) 12%, transparent);   color: var(--sk-red-soft);  border: 1px solid color-mix(in srgb, var(--sk-red) 27%, transparent); }
+.sk-estado.c-pink  { background: color-mix(in srgb, var(--sk-pink) 12%, transparent);  color: var(--sk-pink);     border: 1px solid color-mix(in srgb, var(--sk-pink) 26%, transparent); }
+.sk-estado.c-teal  { background: color-mix(in srgb, var(--sk-teal) 12%, transparent);  color: var(--sk-teal);     border: 1px solid color-mix(in srgb, var(--sk-teal) 26%, transparent); }
+.sk-estado.c-violet{ background: color-mix(in srgb, var(--sk-violet) 12%, transparent); color: var(--sk-violet);   border: 1px solid color-mix(in srgb, var(--sk-violet) 27%, transparent); }
+.sk-pill.c-green  { background: color-mix(in srgb, var(--sk-green) 12%, transparent); color: var(--sk-green);   border: 1px solid color-mix(in srgb, var(--sk-green) 26%, transparent); }
+.sk-pill.c-blue   { background: color-mix(in srgb, var(--sk-blue) 13%, transparent);  color: var(--sk-blue-soft); border: 1px solid color-mix(in srgb, var(--sk-blue) 28%, transparent); }
+.sk-pill.c-red    { background: color-mix(in srgb, var(--sk-red) 12%, transparent);   color: var(--sk-red-soft);  border: 1px solid color-mix(in srgb, var(--sk-red) 27%, transparent); }
+.sk-pill.c-amber  { background: color-mix(in srgb, var(--sk-amber) 12%, transparent); color: var(--sk-amber);   border: 1px solid color-mix(in srgb, var(--sk-amber) 26%, transparent); }
+.sk-pill.c-pink   { background: color-mix(in srgb, var(--sk-pink) 12%, transparent);  color: var(--sk-pink);    border: 1px solid color-mix(in srgb, var(--sk-pink) 26%, transparent); }
+.sk-pill.c-slate  { background: color-mix(in srgb, var(--sk-mut) 12%, transparent);   color: var(--sk-mut);     border: 1px solid color-mix(in srgb, var(--sk-mut) 24%, transparent); }
+.sk-arrow { color: var(--sk-dim); font-size: 10px; font-weight: 700; }
+
+/* badge numerado circular (pasos del detector) */
+.sk-num {
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 11.5px;
+  margin-top: 1px;
+}
+.sk-num.c-slate { background: color-mix(in srgb, var(--sk-mut) 12%, transparent);   color: var(--sk-mut);     border: 1px solid color-mix(in srgb, var(--sk-mut) 24%, transparent); }
+.sk-num.c-amber { background: color-mix(in srgb, var(--sk-amber) 12%, transparent); color: var(--sk-amber);   border: 1px solid color-mix(in srgb, var(--sk-amber) 26%, transparent); }
+.sk-num.c-blue  { background: color-mix(in srgb, var(--sk-blue) 13%, transparent);  color: var(--sk-blue-soft); border: 1px solid color-mix(in srgb, var(--sk-blue) 28%, transparent); }
+.sk-num.c-green { background: color-mix(in srgb, var(--sk-green) 12%, transparent); color: var(--sk-green);   border: 1px solid color-mix(in srgb, var(--sk-green) 26%, transparent); }
+.sk-num.c-pink  { background: color-mix(in srgb, var(--sk-pink) 12%, transparent);  color: var(--sk-pink);    border: 1px solid color-mix(in srgb, var(--sk-pink) 26%, transparent); }
+.sk-num.c-red   { background: color-mix(in srgb, var(--sk-red) 12%, transparent);   color: var(--sk-red-soft);  border: 1px solid color-mix(in srgb, var(--sk-red) 27%, transparent); }
+
+/* nota violeta (cómo se mide) */
+.sk-metrica {
+  border: 1px solid color-mix(in srgb, var(--sk-violet) 28%, transparent);
+  background: color-mix(in srgb, var(--sk-violet) 6%, transparent);
+  border-radius: 12px;
+  padding: 8px 12px;
+}
+.sk-metrica b { color: var(--sk-violet); }
+.sk-metrica b.white { color: var(--sk-text); }
+
+/* --------------------------------- botones --------------------------------- */
+.sk-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  background: var(--sk-accent);
+  color: var(--sk-accent-fg);
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 7px 15px;
+  transition: background 0.2s ease, transform 0.15s ease;
+  cursor: pointer;
+}
+.sk-btn:hover { background: var(--sk-accent-hover); }
+.sk-btn:active { transform: scale(0.98); }
+
+.sk-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  background: transparent;
+  border: 1px solid var(--sk-border2);
+  color: var(--sk-body);
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 7px 15px;
+  transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+  cursor: pointer;
+}
+.sk-btn-ghost:hover { color: var(--sk-text); background: var(--sk-hover); }
+
+.sk-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--sk-soft);
+  border: 1px solid var(--sk-border2);
+  color: var(--sk-mut);
+  transition: color 0.2s ease, background 0.2s ease, transform 0.15s ease;
+  cursor: pointer;
+}
+.sk-icon-btn:hover { color: var(--sk-text); background: var(--sk-hover); }
+.sk-icon-btn:active { transform: scale(0.94); }
+
+/* -------------------------------- nav pill --------------------------------- */
+.sk-navbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 999px;
+  background: var(--sk-navbg);
+  border: 1px solid var(--sk-navborder);
+  padding: 4px;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  box-shadow: var(--sk-card-shadow);
+}
+.sk-navbox::-webkit-scrollbar { display: none; }
+.sk-nav {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 999px;
+  padding: 5.5px 13px;
+  color: var(--sk-navtx);
+  white-space: nowrap;
+  transition: color 0.2s ease;
+  cursor: pointer;
+}
+.sk-nav:hover { color: var(--sk-navtx-hi); }
+.sk-nav[data-active="true"] { color: var(--sk-navpill-tx); }
+.sk-nav[data-soon="true"] { opacity: 0.55; }
+.sk-navpill {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--sk-navpill);
+  box-shadow: var(--sk-navpill-shadow);
+}
+
+/* control segmentado (pills Hoy/Semana/Mes · 2×2/3×2) */
+.sk-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  border-radius: 999px;
+  border: 1px solid var(--sk-border2);
+  background: var(--sk-soft);
+  padding: 3px;
+}
+.sk-seg > button {
+  border-radius: 999px;
+  padding: 3.5px 12px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--sk-mut);
+  transition: color 0.2s ease, background 0.2s ease;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.sk-seg > button:hover { color: var(--sk-body); }
+.sk-seg > button[data-active='true'] {
+  color: var(--sk-seg-active-tx);
+  background: var(--sk-seg-active);
+}
+
+/* fila de tabla (señales / watchlist) */
+.sk-tr {
+  border-bottom: 1px solid color-mix(in srgb, var(--sk-border) 82%, transparent);
+  transition: background 0.18s ease;
+}
+.sk-tr:last-child { border-bottom: 0; }
+.sk-tr:hover { background: color-mix(in srgb, var(--sk-text) 3%, transparent); }
+
+.sk-th {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  color: var(--sk-dim);
+}
+
+/* fila de sector (mapa de muros) */
+.sk-sector-row {
+  background: var(--sk-sector);
+  border-bottom: 1px solid var(--sk-border);
+}
+
+/* tile de cuenta atrás (Next drop) */
+.sk-tile {
+  background: var(--sk-nested);
+  border: 1px solid var(--sk-border2);
+  border-radius: 12px;
+  padding: 10px 6px;
+  text-align: center;
+}
+.sk-tile b {
+  display: block;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--sk-text);
+  line-height: 1.1;
+}
+.sk-tile span {
+  display: block;
+  margin-top: 3px;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.8px;
+  color: var(--sk-dim);
+}
+
+/* toggle azul (modo BE automático) */
+.sk-toggle {
+  position: relative;
+  width: 40px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--sk-accent);
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  justify-content: flex-end;
+}
+.sk-toggle::after {
+  content: '';
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--sk-accent-fg);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
+/* celda GEX del strike actual (terminal) */
+.sk-gex-current {
+  outline: 1px solid color-mix(in srgb, var(--sk-blue) 62%, transparent);
+  outline-offset: 0;
+}
+
+/* fila de la watchlist (terminal) */
+.sk-watch-row {
+  background: var(--sk-soft);
+  border-color: transparent;
+}
+.sk-watch-row:hover {
+  background: var(--sk-hover);
+}
+.sk-watch-row[data-sel="true"] {
+  border-color: color-mix(in srgb, var(--sk-blue) 40%, transparent);
+  background: color-mix(in srgb, var(--sk-blue) 10%, transparent);
+}
+
+/* ------------------------------ marquee del ticker ------------------------- */
+@keyframes sk-marquee {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+.sk-marquee {
+  animation: sk-marquee 52s linear infinite;
+  will-change: transform;
+}
+.sk-marquee:hover {
+  animation-play-state: paused;
+}
+
+/* ------------------------------ scrollbars finos --------------------------- */
+.sk-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--sk-mut) 30%, transparent) transparent;
+}
+.sk-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.sk-scroll::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--sk-mut) 30%, transparent);
+  border-radius: 6px;
+}
+.sk-scroll::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--sk-blue) 45%, transparent);
+}
+.sk-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sk-marquee { animation: none; }
+  html.sk-theming,
+  html.sk-theming * { transition: none !important; }
+}
+}
+
+/* ==================== ARIA · asistente virtual ==================== */
+
+/* respiración del retrato */
+.natsuki-respira {
+  animation: natsuki-respira 5.2s ease-in-out infinite alternate;
+  transform-origin: 50% 60%;
+  will-change: transform;
+}
+@keyframes natsuki-respira {
+  from { transform: scale(1); }
+  to   { transform: scale(1.014); }
+}
+
+/* marco del retrato */
+.natsuki-marco {
+  box-shadow:
+    0 30px 90px rgba(229, 72, 111, 0.14),
+    0 8px 30px rgba(0, 0, 0, 0.5),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+/* partículas flotantes del escenario */
+.natsuki-particula {
+  position: absolute;
+  border-radius: 999px;
+  background: rgba(255, 140, 170, 0.5);
+  filter: blur(1px);
+  opacity: 0.32;
+  animation: natsuki-flota 9s ease-in-out infinite alternate;
+  will-change: transform;
+  pointer-events: none;
+}
+@keyframes natsuki-flota {
+  from { transform: translateY(0); }
+  to   { transform: translateY(-26px); }
+}
+
+/* onda de voz */
+.natsuki-onda {
+  display: inline-block;
+  width: 3px;
+  height: 14px;
+  border-radius: 2px;
+  background: #fda4c0;
+  animation: natsuki-onda 0.9s ease-in-out infinite;
+  transform-origin: center;
+}
+@keyframes natsuki-onda {
+  0%, 100% { transform: scaleY(0.4); }
+  50%      { transform: scaleY(1); }
+}
+
+/* chips de contexto */
+.natsuki-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.06);
+  padding: 5px 12px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.75);
+  white-space: nowrap;
+  backdrop-filter: blur(8px);
+}
+.natsuki-chip > b { color: #fff; font-weight: 600; }
+.natsuki-chip-btn { cursor: pointer; transition: border-color 0.2s ease, background 0.2s ease; }
+.natsuki-chip-btn:hover { border-color: rgba(255, 255, 255, 0.22); background: rgba(255, 255, 255, 0.09); }
+
+/* botones icono del header */
+.natsuki-icono {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  transition: color 0.2s ease, background 0.2s ease, transform 0.15s ease;
+  cursor: pointer;
+}
+.natsuki-icono:hover { color: #fff; background: rgba(255, 255, 255, 0.1); }
+.natsuki-icono:active { transform: scale(0.94); }
+
+/* indicador de pensamiento */
+.natsuki-tres-puntos { display: inline-flex; gap: 5px; align-items: center; }
+.natsuki-tres-puntos i {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.55);
+  animation: natsuki-pulso 1.1s ease-in-out infinite;
+}
+.natsuki-tres-puntos i:nth-child(2) { animation-delay: 0.15s; }
+.natsuki-tres-puntos i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes natsuki-pulso {
+  0%, 100% { opacity: 0.3; transform: translateY(0); }
+  50%      { opacity: 1;   transform: translateY(-3px); }
+}
+
+/* scrollbar del chat */
+.natsuki-scroll { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.18) transparent; }
+.natsuki-scroll::-webkit-scrollbar { width: 6px; }
+.natsuki-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.18); border-radius: 6px; }
+.natsuki-scroll::-webkit-scrollbar-thumb:hover { background: rgba(253, 164, 192, 0.5); }
+.natsuki-scroll::-webkit-scrollbar-track { background: transparent; }
+
+/* resplandor de las velas de la habitación (parpadeo cálido) */
+.natsuki-vela {
+  position: absolute;
+  left: 2%;
+  bottom: 6%;
+  width: 52%;
+  height: 36%;
+  pointer-events: none;
+  filter: blur(7px);
+  background: radial-gradient(closest-side, rgba(255,176,102,0.17), rgba(255,150,80,0.06) 55%, transparent 78%);
+  animation: natsuki-vela 3.6s ease-in-out infinite alternate;
+}
+@keyframes natsuki-vela {
+  0%   { opacity: 0.55; transform: scale(1); }
+  38%  { opacity: 0.95; transform: scale(1.045); }
+  61%  { opacity: 0.6;  transform: scale(0.99); }
+  100% { opacity: 0.88; transform: scale(1.055); }
+}
+
+/* destellos al cambiar de ropa */
+.natsuki-destello {
+  position: absolute;
+  color: #ffe9c9;
+  font-size: 14px;
+  line-height: 1;
+  text-shadow: 0 0 8px rgba(255,220,170,0.9);
+  animation: natsuki-destello 0.7s ease-out both;
+  pointer-events: none;
+}
+@keyframes natsuki-destello {
+  0%   { opacity: 0; transform: scale(0.4) rotate(0deg); }
+  45%  { opacity: 1; transform: scale(1.25) rotate(18deg); }
+  100% { opacity: 0; transform: scale(0.55) rotate(32deg); }
+}
+
+/* destello al cambiarse de ropa */
+.natsuki-destello {
+  position: absolute;
+  color: #ffe9b8;
+  text-shadow: 0 0 10px rgba(255, 220, 150, 0.9);
+  animation: natsuki-destello-anim 0.85s ease-in-out forwards;
+}
+@keyframes natsuki-destello-anim {
+  0% { opacity: 0; transform: scale(0.4) rotate(0deg); }
+  25% { opacity: 1; transform: scale(1.25) rotate(70deg); }
+  100% { opacity: 0; transform: scale(0.5) rotate(160deg); }
+}
+
+
+/* NATSUKI v9 — respiración continua del avatar (capa bajo los gestos).
+   Va en CSS puro para que nunca se reinicie cuando React re-renderiza. */
+@keyframes natsuki-respira {
+  0% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-2.4px) scale(1.006); }
+  100% { transform: translateY(0) scale(1); }
+}
+.natsuki-respira {
+  animation: natsuki-respira 3.9s ease-in-out infinite;
+  will-change: transform;
+}
