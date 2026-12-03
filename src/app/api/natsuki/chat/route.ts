@@ -93,7 +93,8 @@ async function generarRespuesta(
 
   const model =
     process.env.NATSUKI_LLM_MODEL ??
-    (provider === 'openai' ? 'gpt-6.2-sol' : 'glm-4.6');
+    (provider === 'openai' ? 'gpt-6.2-sol' : provider === 'zai' ? 'glm-4.6' : '');
+  if (!model) throw new Error('Falta NATSUKI_LLM_MODEL para el proveedor personalizado');
   const payload: Record<string, unknown> = {
     model,
     messages: params.messages,
