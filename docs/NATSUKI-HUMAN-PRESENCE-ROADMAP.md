@@ -77,3 +77,30 @@ En Windows, desde la rama `feature/natsuki-human-presence`:
 7. Solo después de validar la identidad facial y el cuerpo completo se retira el MP4 de pasarela como vista principal.
 
 No declarar terminada la reconstrucción hasta completar la verificación audiovisual real.
+
+
+## Auditoría adicional — 3 de diciembre de 2026
+
+Se aplicaron tres correcciones verificables en el código:
+- La URL del proveedor LLM ahora elimina correctamente una barra final con `base.replace(/\\/$/, '')`.
+- Si no hay API key ni proveedor explícito, la aplicación ya no intenta asumir que el SDK del sandbox Z.ai tiene credenciales locales. Devuelve un mensaje claro de configuración pendiente.
+- El escenario de Natsuki ahora tiene un fondo propio y el retrato usa `object-contain` para evitar recortar los pies. Esto depende de que los propios archivos fuente incluyan el cuerpo completo.
+
+### Bloqueo técnico detectado en LiveAvatar LITE
+
+No conectar a ciegas `repeatAudio()` para la combinación LITE + avatar custom de vídeo: el repositorio oficial mantiene abierto el issue #92, que documenta ausencia de audio/lip-sync en avatares custom de vídeo; el issue relacionado #103 registra una corrección de codificación base64 propuesta. Debe probarse la versión exacta del SDK y el tipo de avatar contra una sesión real antes de adoptar esta ruta.
+
+Referencias:
+- https://github.com/heygen-com/liveavatar-web-sdk/issues/92
+- https://github.com/heygen-com/liveavatar-web-sdk/issues/103
+- https://www.npmjs.com/package/@heygen/liveavatar-web-sdk
+
+Por tanto, la integración audiovisual se mantiene pendiente de una prueba de concepto real. Si el defecto persiste, evaluar FULL mode con configuración de agente propia o un proveedor alternativo que admita BYO TTS de forma comprobada. No enviar audio a una ruta que no garantice sincronización.
+
+### Próximas dependencias externas
+
+- API key válida para el proveedor LLM elegido.
+- ElevenLabs API key y Voice ID de voz femenina seleccionada, si se desea activar esa voz premium.
+- Cuenta LiveAvatar, API key, avatar_id y material original aprobado de Natsuki.
+- Validación de cuerpo entero, labios, audio, reconexión y costes reales en navegador.
+- El armario generativo de atuendos requiere un subsistema independiente; no forma parte de LiveAvatar por defecto.
