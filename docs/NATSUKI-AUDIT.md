@@ -9,6 +9,10 @@ Rama de mantenimiento: `maintenance/natsuki-windows-portable`
 - El paso posterior a `next build` copia `public/` y `.next/static/` al directorio standalone mediante Node.js, compatible con Windows, macOS y Linux.
 - El arranque de producción usa Node.js directamente y escucha en `127.0.0.1:3000` por defecto. Para permitir acceso desde otros equipos de la red, se puede establecer `HOSTNAME=0.0.0.0`.
 - Se agregó `npm run typecheck` para ejecutar TypeScript de forma explícita.
+- Se corrigió el tipo MIME del audio: el servicio devuelve MP3 y el navegador ahora lo reproduce como `audio/mpeg` (antes se declaraba incorrectamente como WAV).
+- Se corrigió el mapeo del historial: los mensajes de Natsuki ahora se envían al backend con el rol `assistant`, no con el rol interno `natsuki` que el backend descartaba.
+- Se añadió validación de tipo y longitud al endpoint de voz para no truncar respuestas extensas silenciosamente.
+- Las transiciones de video del avatar ahora se actualizan en un efecto de React, no durante el render.
 - Se corrigió el prompt de Natsuki para describir su identidad humana hiperrealista aprobada y no atribuirle capacidades visuales 3D o movimientos en tiempo real que el avatar actual no ofrece.
 
 ## Estado real del avatar y la voz
@@ -17,10 +21,12 @@ Rama de mantenimiento: `maintenance/natsuki-windows-portable`
 - La representación visual usa clips MP4 por atuendo: video idle y, cuando existe, video de habla. El cambio de clip usa fundido entre dos capas.
 - El servicio de voz intenta Edge TTS con Salomé Neural (es-CO), luego otras voces configuradas; si falla, el cliente recurre a la voz del navegador.
 - `src/lib/natsuki/labios.ts` contiene un sistema de visemas, pero el componente de video actual no lo consume. Los visemas no pueden deformar los labios de un MP4 ya renderizado.
-- `src/lib/natsuki/voz.ts` contiene análisis de energía de audio, pero eso no equivale a sincronización fonética y no controla el video actual.
+- `src/lib/natsuki/voz.ts` contenía un analizador de energía que se conectaba al audio pero no alimentaba ninguna animación visible. Se retiró esa conexión engañosa del reproductor hasta que exista un avatar o una capa facial capaz de consumirla.
 - No se ha reintroducido el avatar VRM/Three.js. La identidad visual aprobada no debe sustituirse por un modelo anime.
 
 ## Verificaciones pendientes
+
+Se agregó un flujo de integración continua para ejecutar instalación, chequeo TypeScript, ESLint y compilación tanto en Ubuntu como en Windows. El resultado de esos trabajos será la primera validación reproducible fuera del PC local.
 
 Esta rama todavía necesita ejecutarse en el PC de desarrollo:
 
