@@ -694,7 +694,13 @@ export function NatsukiApp() {
       onClick={primerClic}
     >
       {/* ============ ESCENARIO (cuerpo COMPLETO de pies a cabeza) ============ */}
-      <section className="relative flex-[1.35] min-h-[50vh] lg:flex-[1.05] lg:min-h-0 lg:h-full overflow-hidden">
+      <section
+        className="relative flex-[1.35] min-h-[50vh] lg:flex-[1.05] lg:min-h-0 lg:h-full overflow-hidden"
+        style={{
+          background:
+            'radial-gradient(ellipse at 50% 18%, rgba(157,105,190,0.22), transparent 42%), radial-gradient(ellipse at 15% 82%, rgba(190,115,128,0.12), transparent 38%), linear-gradient(145deg, #17111e 0%, #090a12 52%, #1a101b 100%)',
+        }}
+      >
         <div className="absolute inset-0 flex items-center justify-center p-3 lg:p-8">
           <motion.div
             className="relative aspect-[1/2] w-auto h-full max-h-[88vh] max-w-full rounded-[28px] overflow-hidden natsuki-marco"
