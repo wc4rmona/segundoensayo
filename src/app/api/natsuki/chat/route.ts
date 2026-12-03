@@ -64,7 +64,13 @@ async function generarRespuesta(
 ): Promise<string> {
   const provider =
     process.env.NATSUKI_LLM_PROVIDER ??
-    (process.env.OPENAI_API_KEY ? 'openai' : process.env.ZAI_API_KEY ? 'zai' : 'zai-sdk');
+    (process.env.OPENAI_API_KEY ? 'openai' : process.env.ZAI_API_KEY ? 'zai' : 'unconfigured');
+
+  if (provider === 'unconfigured') {
+    throw new Error(
+      'Natsuki no tiene un proveedor LLM configurado. Define NATSUKI_LLM_PROVIDER y la API key correspondiente en .env.local.'
+    );
+  }
 
   if (provider === 'zai-sdk') {
     const zai = await ZAI.create();
@@ -108,7 +114,7 @@ async function generarRespuesta(
   for (const espera of esperas) {
     if (espera) await dormir(espera + Math.random() * 350);
     try {
-      const response = await fetch(`${base.replace(/\\/$/, '')}/chat/completions`, {
+      const response = await fetch(`${base.replace(/\/$/, '')}/chat/completions`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${key}`,
@@ -226,11 +232,15 @@ export async function POST(req: NextRequest) {
     } catch (err) {
       // SEÑAL MALA: modo degradado con su tono paisa (sin error feo).
       console.error('[natsuki/chat] modo degradado:', err instanceof Error ? err.message : err);
+      const detalle = err instanceof Error ? err.message : String(err);
+      const sinProveedor = detalle.includes('no tiene un proveedor LLM configurado');
       const em = b.saludo
         ? saludoEmergencia(memoria.length > 0)
         : respuestaEmergencia(b.mensaje ?? '');
       return NextResponse.json({
-        reply: em.reply,
+        reply: sinProveedor
+          ? 'Todavía no tengo conectado mi cerebro de IA en este equipo. Falta configurar la API del proveedor en .env.local.'
+          : em.reply,
         mood: em.mood,
         memoria,
         memoriaCambio: false,
