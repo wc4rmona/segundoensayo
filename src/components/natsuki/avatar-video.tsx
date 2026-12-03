@@ -76,6 +76,9 @@ export function AvatarVideo({
   useEffect(() => {
     const visible = est.activa === 'a' ? est.a : est.b;
     if (visible === src) return;
+    // Este efecto coordina el cambio de fuente de video con el búfer oculto.
+    // El setState es intencional: no deriva UI del mismo estado, inicia una carga externa.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setCargando(true);
     setEst((prev) => {
       const actual = prev.activa === 'a' ? prev.a : prev.b;
