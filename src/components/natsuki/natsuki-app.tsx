@@ -13,7 +13,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import type { NatsukiMood, RopaId } from '@/lib/natsuki/persona';
 import { AvatarVideo, POSTER } from './avatar-video';
-import { voz } from '@/lib/natsuki/voz';
 import { saludoEmergencia, respuestaEmergencia } from '@/lib/natsuki/emergencia';
 import {
   ordenarVoces,
@@ -144,7 +143,6 @@ export function NatsukiApp() {
   const [pensando, setPensando] = useState(false);
   const [mood, setMood] = useState<NatsukiMood>('base');
   const [hablando, setHablando] = useState(false);
-  const [sincronizada, setSincronizada] = useState(false); // labios pegados a la voz real
   const [silencio, setSilencio] = useState(false);
   const [grabando, setGrabando] = useState(false);
   const [ctx, setCtx] = useState<CtxInfo | null>(null);
@@ -372,38 +370,43 @@ export function NatsukiApp() {
       if (chunks.length === 0 || silencioRef.current) return;
       if (visualTimerRef.current) clearTimeout(visualTimerRef.current);
       setHablando(true);
-      // el contexto de audio se ACTIVA y se espera el resume dentro del gesto:
-      // sin esto, con un solo trozo los labios quedarían sin sincronizar
-      const ctxListo = await voz.activar();
-      // TODOS los trozos se decodifican por adelantado: cuando uno termina,
-      // el siguiente arranca en el mismo instante (sin hueco entre frases).
+
+      // El endpoint entrega MP3 base64. Declarar el MIME correcto evita que
+      // algunos navegadores fallen al decodificar la voz.
       const audios = chunks.map((c) => {
-        const a = new Audio(`data:audio/wav;base64,${c}`);
-        a.preload = 'auto';
-        a.load();
-        return a;
+        const audio = new Audio(`data:audio/mpeg;base64,${c}`);
+        audio.preload = 'auto';
+        audio.load();
+        return audio;
       });
+
       try {
-        for (const a of audios) {
+        for (const audio of audios) {
           if (silencioRef.current) break;
-          setPulso((p) => p + 1); // cada trozo de audio = un gesto vivo
+          setPulso((p) => p + 1);
           await new Promise<void>((resolve) => {
-            audioRef.current = a;
-            a.onended = () => resolve();
-            a.onerror = () => resolve();
-            // lip-sync real: los labios del video siguen la energía de ESTA voz
-            if (ctxListo && voz.conectar(a)) setSincronizada(true);
-            a.play().catch(() => resolve());
+            audioRef.current = audio;
+            let resuelto = false;
+            const terminar = () => {
+              if (resuelto) return;
+              resuelto = true;
+              resolve();
+            };
+            audio.onended = terminar;
+            audio.onerror = terminar;
+            audio.onabort = terminar;
+            void audio.play().catch(terminar);
           });
         }
       } finally {
-        audios.forEach((a) => {
-          a.onended = null;
-          a.onerror = null;
-          a.pause();
+        audios.forEach((audio) => {
+          audio.onended = null;
+          audio.onerror = null;
+          audio.onabort = null;
+          audio.pause();
+          audio.removeAttribute('src');
+          audio.load();
         });
-        voz.detener();
-        setSincronizada(false);
         limpiarPulsos();
         setHablando(false);
         audioRef.current = null;
@@ -480,7 +483,7 @@ export function NatsukiApp() {
         const chunks = j.chunks ?? [];
         if (chunks.length > 0) {
           setMsgs((prev) => prev.map((m) => (m.id === msgId ? { ...m, audio: chunks } : m)));
-          // ajusta el habla visual a la duración REAL del audio (labios exactos)
+          // Ajusta el estado visual a la duración estimada del audio.
           iniciarHablaVisual(texto, j.duracion);
           if (!silencioRef.current) await reproducir(chunks);
         } else if (!silencioRef.current) {
@@ -515,7 +518,7 @@ export function NatsukiApp() {
           body: JSON.stringify({
             mensaje,
             saludo,
-            historial: msgs.slice(-16).map((m) => ({ role: m.role, content: m.text })),
+            historial: msgs.slice(-16).map((m) => ({ role: m.role === 'natsuki' ? 'assistant' : 'user', content: m.text })),
             memoria,
             contexto: {
               hora,
@@ -730,7 +733,6 @@ export function NatsukiApp() {
             <AvatarVideo
               outfit={outfit}
               hablando={hablando}
-              sincronizada={sincronizada}
               mood={mood}
               pensando={pensando}
               pulso={pulso}
