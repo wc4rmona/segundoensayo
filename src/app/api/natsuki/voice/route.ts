@@ -16,7 +16,7 @@ export const runtime = 'nodejs';
 export const maxDuration = 60;
 
 const VOCES = ['es-CO-SalomeNeural', 'es-MX-DaliaNeural', 'es-ES-ElviraNeural'];
-const MAX = 850; // un chunk por respuesta casi siempre
+const MAX = 3000; // evita dividir una respuesta normal y crear pausas entre archivos
 
 // XML-escape: la voz puede citar texto con <, &, comillas — el SSML se rompe.
 function escXml(t: string): string {
@@ -52,6 +52,44 @@ function trozos(texto: string): string[] {
 }
 
 const dormir = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+
+async function sintetizaElevenLabs(input: string): Promise<{ mp3: Buffer; voz: string } | null> {
+  const apiKey = process.env.ELEVENLABS_API_KEY;
+  const voiceId = process.env.ELEVENLABS_VOICE_ID;
+  if (!apiKey || !voiceId) return null;
+
+  const model = process.env.ELEVENLABS_MODEL_ID ?? 'eleven_flash_v2_5';
+  const response = await fetch(
+    `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}?output_format=mp3_44100_128`,
+    {
+      method: 'POST',
+      headers: {
+        'xi-api-key': apiKey,
+        'Content-Type': 'application/json',
+        Accept: 'audio/mpeg',
+      },
+      body: JSON.stringify({
+        text: input,
+        model_id: model,
+        voice_settings: {
+          stability: 0.42,
+          similarity_boost: 0.78,
+          style: 0.28,
+          use_speaker_boost: true,
+        },
+      }),
+      signal: AbortSignal.timeout(25000),
+    }
+  );
+  if (!response.ok) {
+    const detail = (await response.text()).slice(0, 300);
+    throw new Error(`ElevenLabs ${response.status}: ${detail}`);
+  }
+  const mp3 = Buffer.from(await response.arrayBuffer());
+  if (mp3.length < 800) throw new Error('ElevenLabs devolvió audio vacío');
+  return { mp3, voz: `elevenlabs:${model}` };
+}
 
 // Sintetiza un trozo probando las voces en orden (con 1 reintento corto).
 async function sintetiza(input: string): Promise<{ mp3: Buffer; voz: string } | null> {
@@ -101,7 +139,13 @@ export async function POST(req: NextRequest) {
     const chunks: string[] = [];
     let vozUsada = '';
     for (const p of partes) {
-      const r = await sintetiza(p);
+      let r: { mp3: Buffer; voz: string } | null = null;
+      try {
+        r = await sintetizaElevenLabs(p);
+      } catch (error) {
+        console.error('[natsuki/voice] ElevenLabs fallback:', error instanceof Error ? error.message : error);
+      }
+      if (!r) r = await sintetiza(p);
       if (!r) {
         // Edge sin red ahora mismo: el navegador de Wil toma la palabra
         // (voz femenina es-* de su PC) — mejor que colgar la conversación.
@@ -118,7 +162,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       chunks,
       duracion: Number(duracion.toFixed(2)),
-      voz: `edge:${vozUsada}`,
+      voz: vozUsada,
       formato: 'mp3',
     });
   } catch (err) {
