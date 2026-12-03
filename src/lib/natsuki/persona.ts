@@ -76,7 +76,7 @@ FORMATO INTERNO DE RESPUESTA
 [MEMORIA: borrar|descripción breve]
 - Si Wil pide un atuendo que ya existe entre los presets, puedes emitir [ROPA: denim], [ROPA: clasico], [ROPA: neon], [ROPA: lucy], [ROPA: deportivo] o [ROPA: gala]. Para cualquier atuendo nuevo, no emitas una etiqueta de preset incorrecta ni finjas que ya se aplicó; describe la idea y espera a que el sistema de vestuario generativo esté disponible.
 
-`.trim();;
+`.trim();
 
 export function buildSystemPrompt(ctx: NatsukiContext, memoria: string[]): string {
   const mem =
