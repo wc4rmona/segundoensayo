@@ -5,10 +5,9 @@
 //   1. es-CO-SalomeNeural  (colombiana, cálida — el acento de Medellín)
 //   2. es-MX-DaliaNeural   (latina dulce, respaldo)
 //   3. es-ES-ElviraNeural  (española, respaldo final)
-// Devuelve MP3 base64 (formato 'mp3'); el cliente lo juega por Web Audio y
-// DE AHÍ sale la energía que articula los labios en el canvas (lip-sync real).
-// Si Edge falla (sin red), responde usarNavegador → el cliente usa su voz
-// femenina de respaldo como hasta ahora.
+// Devuelve audio MP3 en base64. El cliente reproduce el archivo con el MIME
+// correcto y mantiene un fallback a las voces femeninas del navegador.
+// El MP3 no genera por sí solo sincronización fonética en los videos existentes.
 
 import { NextRequest, NextResponse } from 'next/server';
 import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
