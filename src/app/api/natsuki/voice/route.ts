@@ -5,10 +5,9 @@
 //   1. es-CO-SalomeNeural  (colombiana, cálida — el acento de Medellín)
 //   2. es-MX-DaliaNeural   (latina dulce, respaldo)
 //   3. es-ES-ElviraNeural  (española, respaldo final)
-// Devuelve MP3 base64 (formato 'mp3'); el cliente lo juega por Web Audio y
-// DE AHÍ sale la energía que articula los labios en el canvas (lip-sync real).
-// Si Edge falla (sin red), responde usarNavegador → el cliente usa su voz
-// femenina de respaldo como hasta ahora.
+// Devuelve audio MP3 en base64. El cliente reproduce el archivo con el MIME
+// correcto y mantiene un fallback a las voces femeninas del navegador.
+// El MP3 no genera por sí solo sincronización fonética en los videos existentes.
 
 import { NextRequest, NextResponse } from 'next/server';
 import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
@@ -84,9 +83,16 @@ async function sintetiza(input: string): Promise<{ mp3: Buffer; voz: string } | 
 
 export async function POST(req: NextRequest) {
   try {
-    const { texto } = (await req.json()) as { texto?: string };
-    if (!texto || !texto.trim()) {
+    const body = (await req.json()) as { texto?: unknown };
+    const texto = typeof body.texto === 'string' ? body.texto : '';
+    if (!texto.trim()) {
       return NextResponse.json({ error: 'sin texto' }, { status: 400 });
+    }
+    if (texto.length > 3400) {
+      return NextResponse.json(
+        { error: 'texto demasiado largo para sintetizar en una sola respuesta' },
+        { status: 413 }
+      );
     }
 
     const partes = trozos(texto);

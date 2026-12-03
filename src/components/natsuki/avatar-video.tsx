@@ -71,24 +71,26 @@ export function AvatarVideo({
   const videoARef = useRef<HTMLVideoElement | null>(null);
   const videoBRef = useRef<HTMLVideoElement | null>(null);
 
-  // cada cambio de estado/atuendo entra por la capa oculta y hace crossfade.
-  // Si el src pedido ya está vivo en la capa oculta, solo se activa (sin recargar);
-  // si es el que ya está activo, no se toca nada (evita duplicados en StrictMode).
-  const [aplicado, setAplicado] = useState(src);
-  if (aplicado !== src) {
-    setAplicado(src);
+  // Cada cambio de video entra por la capa oculta y hace crossfade.
+  // El cambio se realiza en un efecto, nunca durante el render de React.
+  useEffect(() => {
+    const visible = est.activa === 'a' ? est.a : est.b;
+    if (visible === src) return;
+    // Este efecto coordina el cambio de fuente de video con el búfer oculto.
+    // El setState es intencional: no deriva UI del mismo estado, inicia una carga externa.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setCargando(true);
     setEst((prev) => {
-      const vivo = prev.activa === 'a' ? prev.a : prev.b;
-      if (vivo === src) return prev;
+      const actual = prev.activa === 'a' ? prev.a : prev.b;
+      if (actual === src) return prev;
       if (prev.activa === 'a') {
         if (prev.b === src) return { ...prev, activa: 'b' };
         return { activa: 'b', a: prev.a, b: src };
       }
       if (prev.a === src) return { ...prev, activa: 'a' };
-      return { activa: 'a', a: src, b: prev.b };
+      return { activa: 'a', a: prev.a, b: src };
     });
-    setCargando(true);
-  }
+  }, [src, est.activa, est.a, est.b]);
 
   // precarga los videos del atuendo SOLO según el manifest: jamás se pide un
   // video que no existe (gala-habla, etc.)
