@@ -83,14 +83,14 @@ function greeting(): string {
   return 'Buenas noches, Wil';
 }
 
-// SSR-safe: el servidor y el cliente no comparten zona horaria —
-// primer render idéntico (valor fijo), el saludo real llega tras hidratar
+// SSR-safe: el servidor entrega un valor fijo y el cliente calcula ET
+// tras hidratar. useSyncExternalStore evita un setState dentro de un efecto.
 function useGreeting(): string {
-  const [g, setG] = useState('Buenas tardes, Wil');
-  useEffect(() => {
-    setG(greeting());
-  }, []);
-  return g;
+  return useSyncExternalStore(
+    () => () => {},
+    greeting,
+    () => 'Buenas tardes, Wil'
+  );
 }
 
 /* ----------------------------- badge de mercado ---------------------------- */
