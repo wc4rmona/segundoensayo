@@ -467,3 +467,24 @@ Stage Summary:
 - La ruta LiveAvatar está preparada, pero el SDK WebRTC todavía no está integrado al panel. Falta credencial, avatar_id y material fuente aprobado para probar la identidad.
 - El armario generativo ilimitado sigue siendo un subsistema pendiente; no se declara implementado.
 ---
+
+
+---
+Task ID: NATSUKI-HUMAN-PRESENCE-02
+Agent: OpenAI
+Task: Correcciones tras primera prueba local de Wil.
+
+Work Log:
+- Wil probó el build de producción local y reportó respuestas degradadas, avatar MP4 en bucle, pies recortados, fondo heredado de Z.ai y voz robótica/pausada.
+- Corregida la expresión regular de URL del proveedor LLM para retirar una barra final real.
+- Eliminado el fallback implícito al SDK Z.ai del sandbox cuando no existen credenciales locales; ahora se informa explícitamente que falta configurar un proveedor.
+- Cambiado el encuadre de póster y vídeo de object-cover a object-contain para evitar recortes del cuerpo; requiere validación visual en navegador.
+- Añadido un fondo atmosférico exclusivo al escenario de Natsuki.
+- Investigación LiveAvatar: se detectó issue abierto en SDK oficial sobre BYO audio/LITE con avatares custom de vídeo. No se implementará una conexión basada en repeatAudio sin comprobar el arreglo y el resultado real.
+- No se declara implementado el avatar humano en tiempo real, la voz ElevenLabs ni el armario generativo.
+
+Estado de validación:
+- Las correcciones anteriores están publicadas en feature/natsuki-human-presence.
+- Pendiente: actualizar el checkout local, reinstalar/validar, typecheck, lint, build y navegador.
+- Pendiente: credenciales LLM/ElevenLabs/LiveAvatar, avatar personalizado aprobado y prueba audiovisual real.
+- main y archive-serie-desk/ permanecen intactos.
