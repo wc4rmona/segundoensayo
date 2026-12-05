@@ -512,6 +512,8 @@ export function NatsukiApp() {
             contexto: {
               hora,
               lugar: ctx?.lugar,
+              clima: ctx?.clima,
+              consultarExterno: false,
               lat: geoRef.current?.lat,
               lon: geoRef.current?.lon,
               fuente: geoRef.current ? 'gps' : 'zona',
