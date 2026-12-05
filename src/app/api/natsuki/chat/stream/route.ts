@@ -31,13 +31,13 @@ type Body = {
 const encoder = new TextEncoder();
 
 function evento(controller: ReadableStreamDefaultController<Uint8Array>, data: unknown) {
-  controller.enqueue(encoder.encode(\`data: \${JSON.stringify(data)}\\n\\n\`));
+  controller.enqueue(encoder.encode(`data: ${JSON.stringify(data)}\n\n`));
 }
 
 function esCompleja(msg: string) {
   const t = msg.trim();
-  return t.length > 110 || (t.match(/\\?/g) ?? []).length >= 2 ||
-    /\\d+\\s*[+\\-*/x×÷%]\\s*\\d+/.test(t) ||
+  return t.length > 110 || (t.match(/\?/g) ?? []).length >= 2 ||
+    /\d+\s*[+\-*/x×÷%]\s*\d+/.test(t) ||
     /(por qu[eé]|c[oó]mo|explica|analiza|calcula|cu[áa]nto|compara|recomienda|resuelve|estrategia|paso a paso)/i.test(t);
 }
 
@@ -81,14 +81,14 @@ export async function POST(req: NextRequest) {
     : (body.mensaje ?? '').slice(0, 2000);
   const compleja = body.saludo !== true && esCompleja(instruccion);
   const instruccionFinal = compleja
-    ? \`\${instruccion}\\n\\n(Responde con rigor, en español hablado paisa, sin listas innecesarias.)\`
-    : \`\${instruccion}\\n\\n(Contesta al toque: corto, hablado y paisa.)\`;
+    ? `${instruccion}\n\n(Responde con rigor, en español hablado paisa, sin listas innecesarias.)`
+    : `${instruccion}\n\n(Contesta al toque: corto, hablado y paisa.)`;
 
   let upstream: Response;
   try {
-    upstream = await fetch(\`\${base.replace(/\\/$/, '')}/chat/completions\`, {
+    upstream = await fetch(`${base.replace(/\/$/, '')}/chat/completions`, {
       method: 'POST',
-      headers: { Authorization: \`Bearer \${key}\`, 'Content-Type': 'application/json' },
+      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         model,
         stream: true,
@@ -108,7 +108,7 @@ export async function POST(req: NextRequest) {
 
   if (!upstream.ok || !upstream.body) {
     const detail = (await upstream.text()).slice(0, 400);
-    return Response.json({ error: \`LLM \${upstream.status}: \${detail}\` }, { status: 502 });
+    return Response.json({ error: `LLM ${upstream.status}: ${detail}` }, { status: 502 });
   }
 
   const stream = new ReadableStream<Uint8Array>({
@@ -164,8 +164,8 @@ export async function POST(req: NextRequest) {
           if (done) break;
           buffer += decoder.decode(value, { stream: true });
           let index: number;
-          while ((index = buffer.indexOf('\\n')) >= 0) {
-            const line = buffer.slice(0, index).replace(/\\r$/, '');
+          while ((index = buffer.indexOf('\n')) >= 0) {
+            const line = buffer.slice(0, index).replace(/\r$/, '');
             buffer = buffer.slice(index + 1);
             if (line === '') continue;
             procesarLinea(line);
