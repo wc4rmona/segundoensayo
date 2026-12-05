@@ -444,3 +444,47 @@ Wil escaló de nuevo ("solo sale medio cuerpo... foto animada peor k antes... no
 - PDF de entrega generado con skill pdf (ruta Report + portada Template 01, paleta cascade): download/natsuki-brief-entrega.pdf, 7 paginas, pdf_qa PASS, revisado visualmente pagina por pagina. Contiene: inventario 12 peticiones (4 FALTA), estandar voz/cuerpo/labios, personalidad paisa, 5 intentos fallidos con lecciones, 3 rutas recomendadas, material entregado y checklist de aceptacion de Wil.
 - Zip final regenerado (natsuki-asistente-codigo.zip) con codigo v11, worklog y brief adentro; .env excluido por seguridad. natsuki-asistente-codigo.md retirado (lo sustituye el PDF).
 - Proyecto CERRADO por decision de Wil: se lo pasa a otra IA.
+
+
+---
+Task ID: NATSUKI-HUMAN-PRESENCE-01
+Agent: OpenAI
+Task: Primera fase de reconstrucción: cerebro portable, voz natural y preparación del motor audiovisual en tiempo real.
+
+Work Log:
+- Auditoría del código real: avatar MP4 de pasarela en loop; cambio idle/habla por clips; temporizadores para el estado de habla; voz navegador separada por frases; prompt de persona con contradicción entre mujer hiperrealista y anime 3D.
+- Rama creada: `feature/natsuki-human-presence` desde `maintenance/natsuki-windows-portable`; no se tocó `main`.
+- Chat: añadido proveedor OpenAI API con GPT-6.2 Sol por defecto, proveedor Z.ai API y proveedor OpenAI-compatible. El SDK Z.ai permanece como compatibilidad para el entorno web. Credenciales solo en servidor.
+- Voz: añadido ElevenLabs Flash v2.5 configurable por voz ID; Edge TTS Salomé queda como fallback. Bloque de texto ampliado a 3000 caracteres para reducir cortes. Fallback navegador pasa a una utterance continua y pitch casi neutro.
+- Persona: eliminado el conflicto de identidad hiperrealista vs anime/VRM; seis atuendos declarados presets iniciales y no armario completo; prohibido afirmar movimientos no visibles.
+- LiveAvatar: añadida ruta segura `/api/natsuki/liveavatar/token` para crear token efímero LITE sin exponer API key.
+- Añadidos `.env.local.example` y `docs/NATSUKI-HUMAN-PRESENCE-ROADMAP.md` con proveedores, configuración, decisión audiovisual y límites reales.
+- Investigación técnica: LiveAvatar ofrece stream de avatar con sincronización labial, cuerpo completo y custom avatar desde imagen/vídeo; LITE consume 1 crédito/minuto. Los gestos dependen del material fuente y no hay control libre garantizado. El armario generativo no está resuelto por este proveedor.
+
+Stage Summary:
+- Cambios publicados en la rama feature; NO fusionados.
+- NO se ha ejecutado typecheck/lint/build de esta rama ni prueba de navegador desde el entorno GitHub.
+- La ruta LiveAvatar está preparada, pero el SDK WebRTC todavía no está integrado al panel. Falta credencial, avatar_id y material fuente aprobado para probar la identidad.
+- El armario generativo ilimitado sigue siendo un subsistema pendiente; no se declara implementado.
+---
+
+
+---
+Task ID: NATSUKI-HUMAN-PRESENCE-02
+Agent: OpenAI
+Task: Correcciones tras primera prueba local de Wil.
+
+Work Log:
+- Wil probó el build de producción local y reportó respuestas degradadas, avatar MP4 en bucle, pies recortados, fondo heredado de Z.ai y voz robótica/pausada.
+- Corregida la expresión regular de URL del proveedor LLM para retirar una barra final real.
+- Eliminado el fallback implícito al SDK Z.ai del sandbox cuando no existen credenciales locales; ahora se informa explícitamente que falta configurar un proveedor.
+- Cambiado el encuadre de póster y vídeo de object-cover a object-contain para evitar recortes del cuerpo; requiere validación visual en navegador.
+- Añadido un fondo atmosférico exclusivo al escenario de Natsuki.
+- Investigación LiveAvatar: se detectó issue abierto en SDK oficial sobre BYO audio/LITE con avatares custom de vídeo. No se implementará una conexión basada en repeatAudio sin comprobar el arreglo y el resultado real.
+- No se declara implementado el avatar humano en tiempo real, la voz ElevenLabs ni el armario generativo.
+
+Estado de validación:
+- Las correcciones anteriores están publicadas en feature/natsuki-human-presence.
+- Pendiente: actualizar el checkout local, reinstalar/validar, typecheck, lint, build y navegador.
+- Pendiente: credenciales LLM/ElevenLabs/LiveAvatar, avatar personalizado aprobado y prueba audiovisual real.
+- main y archive-serie-desk/ permanecen intactos.

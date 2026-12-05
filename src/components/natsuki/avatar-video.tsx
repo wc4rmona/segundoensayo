@@ -146,7 +146,7 @@ export function AvatarVideo({
         <img
           src={POSTER[outfit]}
           alt="Natsuki"
-          className="absolute inset-0 h-full w-full object-cover object-top"
+          className="absolute inset-0 h-full w-full object-contain object-center"
         />
 
         <motion.video
@@ -164,7 +164,7 @@ export function AvatarVideo({
           }}
           animate={{ opacity: capaActiva === 'a' ? 1 : 0 }}
           transition={{ duration: 0.55, ease: 'easeInOut' }}
-          className="absolute inset-0 h-full w-full object-cover object-top"
+          className="absolute inset-0 h-full w-full object-contain object-center"
         />
 
         {srcB && (
@@ -183,7 +183,7 @@ export function AvatarVideo({
             }}
             animate={{ opacity: capaActiva === 'b' ? 1 : 0 }}
             transition={{ duration: 0.55, ease: 'easeInOut' }}
-            className="absolute inset-0 h-full w-full object-cover object-top"
+            className="absolute inset-0 h-full w-full object-contain object-center"
           />
         )}
       </div>

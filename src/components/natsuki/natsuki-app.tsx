@@ -427,41 +427,30 @@ export function NatsukiApp() {
         synth.cancel();
         const v = vozEspañola();
         const tono = v ? tonoFemenino(v.name) : { pitch: 1.28, feminizada: true };
-        const frases = texto
-          .split(/(?<=[.!?…])\s+/)
-          .map((s) => s.trim())
-          .filter(Boolean);
-        if (frases.length === 0) return false;
+        const frase = limpiarParaVoz(texto);
+        if (!frase) return false;
         if (visualTimerRef.current) clearTimeout(visualTimerRef.current);
         setHablando(true);
-        // colchón por si el navegador no dispara onend (backstop, no corta antes)
         visualTimerRef.current = setTimeout(
-          () => {
-            limpiarPulsos();
-            setHablando(false);
-          },
-          Math.min(2600 + texto.length * 75, 15000)
+          () => setHablando(false),
+          Math.min(3200 + frase.length * 82, 30000)
         );
-        let quedan = frases.length;
-        const terminaUna = () => {
-          quedan -= 1;
-          if (quedan <= 0) {
-            if (visualTimerRef.current) clearTimeout(visualTimerRef.current);
-            limpiarPulsos();
-            setHablando(false);
-          }
+
+        // Una sola utterance evita el silencio artificial que aparece al
+        // encolar cada oración como un audio separado.
+        const utterance = new SpeechSynthesisUtterance(frase);
+        if (v) utterance.voice = v;
+        utterance.lang = v?.lang ?? 'es-CO';
+        utterance.rate = 1.02;
+        utterance.pitch = tono.pitch;
+        utterance.onstart = () => setHablando(true);
+        const terminar = () => {
+          if (visualTimerRef.current) clearTimeout(visualTimerRef.current);
+          setHablando(false);
         };
-        for (const f of frases) {
-          const u = new SpeechSynthesisUtterance(f);
-          if (v) u.voice = v;
-          u.lang = v?.lang ?? 'es-CO';
-          u.rate = 1.05 + (Math.random() * 0.08 - 0.03); // fluido, ritmo humano
-          u.pitch = Math.min(1.6, tono.pitch + (Math.random() * 0.02 - 0.01));
-          u.onstart = () => setPulso((p) => p + 1); // cada frase = un gesto vivo
-          u.onend = terminaUna;
-          u.onerror = terminaUna;
-          synth.speak(u);
-        }
+        utterance.onend = terminar;
+        utterance.onerror = terminar;
+        synth.speak(utterance);
         return true;
       } catch {
         setHablando(false);
@@ -523,6 +512,8 @@ export function NatsukiApp() {
             contexto: {
               hora,
               lugar: ctx?.lugar,
+              clima: ctx?.clima,
+              consultarExterno: false,
               lat: geoRef.current?.lat,
               lon: geoRef.current?.lon,
               fuente: geoRef.current ? 'gps' : 'zona',
@@ -705,7 +696,13 @@ export function NatsukiApp() {
       onClick={primerClic}
     >
       {/* ============ ESCENARIO (cuerpo COMPLETO de pies a cabeza) ============ */}
-      <section className="relative flex-[1.35] min-h-[50vh] lg:flex-[1.05] lg:min-h-0 lg:h-full overflow-hidden">
+      <section
+        className="relative flex-[1.35] min-h-[50vh] lg:flex-[1.05] lg:min-h-0 lg:h-full overflow-hidden"
+        style={{
+          background:
+            'radial-gradient(ellipse at 50% 18%, rgba(157,105,190,0.22), transparent 42%), radial-gradient(ellipse at 15% 82%, rgba(190,115,128,0.12), transparent 38%), linear-gradient(145deg, #17111e 0%, #090a12 52%, #1a101b 100%)',
+        }}
+      >
         <div className="absolute inset-0 flex items-center justify-center p-3 lg:p-8">
           <motion.div
             className="relative aspect-[1/2] w-auto h-full max-h-[88vh] max-w-full rounded-[28px] overflow-hidden natsuki-marco"

@@ -45,16 +45,15 @@ export function vocesFemeninas<T extends { name: string; lang: string }>(voces: 
   return ordenarVoces(voces).filter((v) => puntajeVoz(v) < 90);
 }
 
-// Pitch y ritmo "chica sexy" según la voz elegida:
-// - femenina conocida: pitch alegre 1.14–1.19 (suena dulce, no chillona)
-// - género desconocido: pitch 1.30 (feminización segura)
-// - masculina (no debería llegar): pitch 1.35
+// No se debe "feminizar" una voz elevando mucho el pitch: eso produce
+// timbre artificial. La selección de género se hace por voz; el pitch queda
+// casi neutro para conservar la prosodia natural del motor neuronal.
 export function tonoFemenino(nombre: string): { pitch: number; feminizada: boolean } {
   if (RE_VOZ_FEMENINA.test(nombre) && !RE_VOZ_MASCULINA.test(nombre)) {
-    return { pitch: 1.14 + Math.random() * 0.05, feminizada: false };
+    return { pitch: 1.02, feminizada: false };
   }
-  if (RE_VOZ_MASCULINA.test(nombre)) return { pitch: 1.35, feminizada: true };
-  return { pitch: 1.3, feminizada: true };
+  if (RE_VOZ_MASCULINA.test(nombre)) return { pitch: 1, feminizada: false };
+  return { pitch: 1.04, feminizada: false };
 }
 
 // Nombre corto para el chip del selector ("Microsoft Salomé Online (Natural)

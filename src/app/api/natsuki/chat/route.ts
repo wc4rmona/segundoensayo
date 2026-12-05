@@ -50,6 +50,104 @@ async function chatConReintento(zai: Awaited<ReturnType<typeof ZAI.create>>, par
   throw ultimo;
 }
 
+
+// Motor de conversación portable: API propia fuera del sandbox Z.ai.
+// Prioridad: OpenAI (GPT-6.2 Sol) o Z.ai API con credencial propia;
+// conserva el SDK de Z.ai como compatibilidad con el entorno web original.
+async function generarRespuesta(
+  params: {
+    model?: string;
+    messages: { role: string; content: string }[];
+    thinking: { type: 'enabled' | 'disabled' };
+  },
+  compleja: boolean
+): Promise<string> {
+  const provider =
+    process.env.NATSUKI_LLM_PROVIDER ??
+    (process.env.OPENAI_API_KEY ? 'openai' : process.env.ZAI_API_KEY ? 'zai' : 'unconfigured');
+
+  if (provider === 'unconfigured') {
+    throw new Error(
+      'Natsuki no tiene un proveedor LLM configurado. Define NATSUKI_LLM_PROVIDER y la API key correspondiente en .env.local.'
+    );
+  }
+
+  if (provider === 'zai-sdk') {
+    const zai = await ZAI.create();
+    const completion = await chatConReintento(zai, {
+      ...params,
+      model: process.env.NATSUKI_LLM_MODEL ?? 'glm-4.6',
+    });
+    return String(completion.choices[0]?.message?.content ?? '');
+  }
+
+  const key =
+    provider === 'openai'
+      ? process.env.OPENAI_API_KEY
+      : provider === 'zai'
+        ? process.env.ZAI_API_KEY
+        : process.env.NATSUKI_LLM_API_KEY;
+  if (!key) throw new Error(`Falta credencial para proveedor LLM: ${provider}`);
+
+  const base =
+    (provider === 'openai'
+      ? process.env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1'
+      : provider === 'zai'
+        ? process.env.ZAI_BASE_URL ?? 'https://api.z.ai/api/paas/v4'
+        : process.env.NATSUKI_LLM_BASE_URL) ?? '';
+  if (!base) throw new Error('Falta NATSUKI_LLM_BASE_URL para el proveedor personalizado');
+
+  const model =
+    process.env.NATSUKI_LLM_MODEL ??
+    (provider === 'openai' ? 'gpt-6.2-sol' : provider === 'zai' ? 'glm-4.6' : '');
+  if (!model) throw new Error('Falta NATSUKI_LLM_MODEL para el proveedor personalizado');
+  const payload: Record<string, unknown> = {
+    model,
+    messages: params.messages,
+    stream: false,
+  };
+  if (provider === 'openai') payload.reasoning_effort = compleja ? 'high' : 'medium';
+  if (provider === 'zai') payload.thinking = { type: 'enabled' };
+
+  const esperas = [0, 1200, 2400, 4200];
+  let ultimo = 'fallo desconocido';
+  for (const espera of esperas) {
+    if (espera) await dormir(espera + Math.random() * 350);
+    try {
+      const response = await fetch(`${base.replace(/\/$/, '')}/chat/completions`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${key}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(25000),
+      });
+      if (!response.ok) {
+        const detail = (await response.text()).slice(0, 500);
+        ultimo = `LLM ${response.status}: ${detail}`;
+        if (response.status === 429 || response.status >= 500) continue;
+        throw new Error(ultimo);
+      }
+      const data = (await response.json()) as {
+        choices?: Array<{ message?: { content?: string | Array<{ text?: string }> } }>;
+      };
+      const content = data.choices?.[0]?.message?.content;
+      const texto = typeof content === 'string'
+        ? content
+        : Array.isArray(content)
+          ? content.map((part) => part.text ?? '').join('')
+          : '';
+      if (!texto.trim()) throw new Error('El proveedor LLM devolvió una respuesta vacía');
+      return texto;
+    } catch (error) {
+      ultimo = error instanceof Error ? error.message : String(error);
+      if (!/429|5\\d\\d|timeout|fetch failed|network/i.test(ultimo)) throw error;
+    }
+  }
+  throw new Error(ultimo);
+}
+
 type Body = {
   mensaje: string | null;
   saludo?: boolean;
@@ -105,22 +203,18 @@ export async function POST(req: NextRequest) {
       : `${instruccion}\n\n(Contesta al toque: corto, hablado y paisa.)`;
 
     try {
-      const zai = await ZAI.create();
-      const completion = await chatConReintento(zai, {
-        // glm-4.6: el modelo más potente disponible (verificado con
-        // scripts/test_modelos_chat.mjs) — el cerebro que razona de Natsuki.
-        model: 'glm-4.6',
-        messages: [
-          { role: 'assistant', content: buildSystemPrompt(ctx, memoria) },
-          ...historial,
-          { role: 'user', content: instruccionFinal },
-        ],
-        // RAZONA SIEMPRE (pedido de Wil: que piense y actúe por sí misma);
-        // la instrucción de arriba calibra si la respuesta va larga o al toque.
-        thinking: { type: 'enabled' },
-      });
-
-      const raw = completion.choices[0]?.message?.content ?? '';
+      const raw = await generarRespuesta(
+        {
+          model: process.env.NATSUKI_LLM_MODEL ?? 'glm-4.6',
+          messages: [
+            { role: 'assistant', content: buildSystemPrompt(ctx, memoria) },
+            ...historial,
+            { role: 'user', content: instruccionFinal },
+          ],
+          thinking: { type: 'enabled' },
+        },
+        compleja
+      );
       if (!raw.trim()) throw new Error('respuesta vacía');
 
       const { reply, mood, ops, ropa, giro } = parseNatsukiReply(raw);
@@ -138,11 +232,15 @@ export async function POST(req: NextRequest) {
     } catch (err) {
       // SEÑAL MALA: modo degradado con su tono paisa (sin error feo).
       console.error('[natsuki/chat] modo degradado:', err instanceof Error ? err.message : err);
+      const detalle = err instanceof Error ? err.message : String(err);
+      const sinProveedor = detalle.includes('no tiene un proveedor LLM configurado');
       const em = b.saludo
         ? saludoEmergencia(memoria.length > 0)
         : respuestaEmergencia(b.mensaje ?? '');
       return NextResponse.json({
-        reply: em.reply,
+        reply: sinProveedor
+          ? 'Todavía no tengo conectado mi cerebro de IA en este equipo. Falta configurar la API del proveedor en .env.local.'
+          : em.reply,
         mood: em.mood,
         memoria,
         memoriaCambio: false,
