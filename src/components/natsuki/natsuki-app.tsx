@@ -11,7 +11,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import type { NatsukiMood, RopaId } from '@/lib/natsuki/persona';
+import { parseNatsukiReply, type NatsukiMood, type RopaId } from '@/lib/natsuki/persona';
 import { AvatarVideo, POSTER } from './avatar-video';
 import { saludoEmergencia, respuestaEmergencia } from '@/lib/natsuki/emergencia';
 import {
@@ -500,8 +500,121 @@ export function NatsukiApp() {
         const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
         const ahora = new Date();
         const hora = `${ahora.toLocaleDateString('es-CO', { weekday: 'long' })} ${ahora.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })}`;
+        const id = idRef.current++;
+        setMsgs((prev) => [...prev, { id, role: 'natsuki', text: '' }]);
 
-        const r = await fetch('/api/natsuki/chat', {
+        // La voz del navegador comienza por frases completas mientras el LLM
+        // sigue generando. El texto se revela al iniciar cada frase hablada.
+        const usarVozWeb = !silencioRef.current && typeof window !== 'undefined' && 'speechSynthesis' in window;
+        const synth = usarVozWeb ? window.speechSynthesis : null;
+        if (synth) synth.cancel();
+        let raw = '';
+        let limpioAnterior = '';
+        let bufferVoz = '';
+        let textoVisible = '';
+        let frasesPendientes = 0;
+        let flujoTerminado = false;
+        let recibioFinal = false;
+        const voz = vozEspañola();
+        const tono = voz ? tonoFemenino(voz.name) : { pitch: 1.02, feminizada: false };
+
+        const mostrar = (frase: string) => {
+          textoVisible += (textoVisible ? ' ' : '') + frase.trim();
+          setMsgs((prev) => prev.map((m) => m.id === id ? { ...m, text: textoVisible } : m));
+        };
+        const comprobarFinVoz = () => {
+          if (flujoTerminado && frasesPendientes === 0) setHablando(false);
+        };
+        const encolarFrase = (frase: string) => {
+          const texto = frase.trim();
+          if (!texto) return;
+          if (!synth) {
+            mostrar(texto);
+            return;
+          }
+          const u = new SpeechSynthesisUtterance(texto);
+          if (voz) u.voice = voz;
+          u.lang = voz?.lang ?? 'es-CO';
+          u.rate = 1.01;
+          u.pitch = tono.pitch;
+          frasesPendientes += 1;
+          let iniciada = false;
+          let cerrada = false;
+          const cerrar = () => {
+            if (cerrada) return;
+            cerrada = true;
+            frasesPendientes = Math.max(0, frasesPendientes - 1);
+            comprobarFinVoz();
+          };
+          u.onstart = () => {
+            iniciada = true;
+            setHablando(true);
+            mostrar(texto);
+          };
+          u.onend = cerrar;
+          u.onerror = () => {
+            if (!iniciada) mostrar(texto);
+            cerrar();
+          };
+          synth.speak(u);
+        };
+        const procesarTexto = (nuevoRaw: string) => {
+          raw += nuevoRaw;
+          const limpio = parseNatsukiReply(raw).reply;
+          const nuevo = limpio.slice(limpioAnterior.length);
+          limpioAnterior = limpio;
+          if (!nuevo) return;
+          if (!synth || silencioRef.current) {
+            setMsgs((prev) => prev.map((m) => m.id === id ? { ...m, text: limpio } : m));
+            textoVisible = limpio;
+            return;
+          }
+          bufferVoz += nuevo;
+          // No se manda una oración al TTS hasta tener puntuación final:
+          // evita cortar palabras y conserva la prosodia natural.
+          while (true) {
+            const corte = bufferVoz.search(/[.!?…](?:["'”’)]*)\s+/);
+            if (corte < 0) break;
+            const cierre = (bufferVoz.slice(corte + 1).match(/^["'”’)]*/) ?? [''])[0].length;
+            const fin = corte + 1 + cierre;
+            const frase = bufferVoz.slice(0, fin).trim();
+            bufferVoz = bufferVoz.slice(fin).trimStart();
+            encolarFrase(frase);
+          }
+        };
+        const aplicarFinal = (j: {
+          reply?: string; mood?: NatsukiMood; ropa?: RopaId;
+          memoria?: string[]; memoriaCambio?: boolean;
+          contextoUsado?: { lugar: string; clima: string; fuente: 'gps' | 'zona' };
+          degradada?: boolean;
+        }) => {
+          recibioFinal = true;
+          if (j.contextoUsado) setCtx(j.contextoUsado);
+          if (j.memoriaCambio && j.memoria) setMemoria(j.memoria);
+          if (!hablando) setMood(j.mood ?? 'base');
+          if (j.ropa) {
+            if (pedidoRopaRef.current && j.ropa === outfit) cambiarRopa('siguiente');
+            else cambiarRopa(j.ropa);
+          } else if (pedidoRopaRef.current) {
+            cambiarRopa('siguiente');
+          }
+          pedidoRopaRef.current = false;
+          const definitivo = j.reply ?? '';
+          if (definitivo && definitivo.length > limpioAnterior.length) {
+            procesarTexto(definitivo.slice(limpioAnterior.length));
+          }
+          if (!synth || silencioRef.current) {
+            setMsgs((prev) => prev.map((m) => m.id === id ? { ...m, text: definitivo || textoVisible } : m));
+            if (!synth && !silencioRef.current && definitivo) void pedirVoz(definitivo, id);
+          } else if (bufferVoz.trim()) {
+            encolarFrase(bufferVoz);
+            bufferVoz = '';
+          }
+          flujoTerminado = true;
+          comprobarFinVoz();
+        };
+
+        const r = await fetch('/api/natsuki/chat/stream', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -521,71 +634,72 @@ export function NatsukiApp() {
             },
           }),
         });
-        const j = (await r.json()) as {
-          reply?: string;
-          mood?: NatsukiMood;
-          ropa?: RopaId;
-          memoria?: string[];
-          memoriaCambio?: boolean;
-          contextoUsado?: { lugar: string; clima: string; fuente: 'gps' | 'zona' };
-          degradada?: boolean;
-          error?: string;
-        };
-
-        if (j.contextoUsado) {
-          setCtx({
-            lugar: j.contextoUsado.lugar,
-            clima: j.contextoUsado.clima,
-            fuente: j.contextoUsado.fuente,
-          });
+        if (!r.ok || !r.body) {
+          const detalle = await r.text();
+          throw new Error(detalle || `HTTP ${r.status}`);
         }
-        if (j.memoriaCambio && j.memoria) setMemoria(j.memoria);
 
-        const texto =
-          j.reply ??
-          (j.error ?? 'Uy, se me atravesó un cable. ¿Me lo repites, mi amor?');
-        const id = idRef.current++;
-        if (!hablando) setMood(j.mood ?? 'base');
-        setMsgs((prev) => [...prev, { id, role: 'natsuki', text: texto }]);
-
-        // cambio de ropa: por etiqueta del cerebro; si él lo pidió y el cerebro
-        // repite el atuendo actual, se pasa al siguiente igualmente
-        if (j.ropa) {
-          if (pedidoRopaRef.current && j.ropa === outfit) cambiarRopa('siguiente');
-          else cambiarRopa(j.ropa);
-        } else if (pedidoRopaRef.current) cambiarRopa('siguiente');
-        pedidoRopaRef.current = false;
-
-        // los labios se mueven ya (habla visual) mientras llega la voz
-        iniciarHablaVisual(texto);
-        // señal mala: la voz del servidor también estaría caída — suena
-        // directo la del navegador en español, sin esperar un 429 seguro
-        if (j.degradada) {
-          if (!silencioRef.current) {
-            const hablo = hablarWeb(limpiarParaVoz(texto));
-            if (!hablo) iniciarHablaVisual(texto, undefined, true);
+        const reader = r.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        const procesarEvento = (linea: string) => {
+          if (!linea.startsWith('data:')) return;
+          try {
+            const data = JSON.parse(linea.slice(5).trim()) as {
+              type?: string; text?: string; reply?: string; mood?: NatsukiMood;
+              ropa?: RopaId; memoria?: string[]; memoriaCambio?: boolean;
+              contextoUsado?: { lugar: string; clima: string; fuente: 'gps' | 'zona' };
+              degradada?: boolean;
+            };
+            if (data.type === 'delta' && data.text) procesarTexto(data.text);
+            if (data.type === 'done') aplicarFinal(data);
+          } catch {
+            // Un evento incompleto se conserva en el búfer para la siguiente lectura.
           }
-        } else {
-          void pedirVoz(texto, id);
+        };
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          let salto: number;
+          while ((salto = buffer.indexOf('\n')) >= 0) {
+            const linea = buffer.slice(0, salto).replace(/\r$/, '');
+            buffer = buffer.slice(salto + 1);
+            if (linea) procesarEvento(linea);
+          }
         }
-      } catch {
-        // el fetch mismo se cayó: responde igual, con su tono, sin error feo
+        buffer += decoder.decode();
+        if (buffer.trim()) procesarEvento(buffer.trim());
+        reader.releaseLock();
+
+        if (!recibioFinal) {
+          const texto = parseNatsukiReply(raw).reply;
+          if (!texto) throw new Error('El proveedor cerró el flujo sin respuesta.');
+          aplicarFinal({ reply: texto, mood: 'base' });
+        }
+      } catch (error) {
+        console.error('[natsuki] streaming fallback:', error instanceof Error ? error.message : error);
+        if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+        }
         const em = saludo
           ? saludoEmergencia(memoria.length > 0)
           : respuestaEmergencia(mensaje ?? '');
         const id = idRef.current++;
-        setMsgs((prev) => [...prev, { id, role: 'natsuki', text: em.reply }]);
+        setMsgs((prev) => [
+          ...prev.filter((m) => m.text.trim().length > 0),
+          { id, role: 'natsuki', text: em.reply },
+        ]);
         if (!silencioRef.current) {
           const hablo = hablarWeb(limpiarParaVoz(em.reply));
+          if (!hablo) void pedirVoz(em.reply, id);
           iniciarHablaVisual(em.reply, undefined, !hablo);
-        } else {
-          iniciarHablaVisual(em.reply);
         }
       } finally {
         setPensando(false);
       }
     },
-    [pensando, msgs, memoria, ctx, pedirVoz, hablando, cambiarRopa, iniciarHablaVisual, hablarWeb]
+    [pensando, msgs, memoria, ctx, hablando, cambiarRopa, hablarWeb, pedirVoz, iniciarHablaVisual, outfit]
   );
 
   // ---------- acciones ----------
@@ -613,6 +727,10 @@ export function NatsukiApp() {
       enviar(t);
     });
     if (!rec) return;
+    // Al comenzar a escucharte, Natsuki cede la palabra inmediatamente.
+    audioRef.current?.pause();
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    setHablando(false);
     rec.onerror = () => setGrabando(false);
     recRef.current = rec;
     setInteractuado(true);
@@ -660,6 +778,9 @@ export function NatsukiApp() {
       silencioRef.current = proximo;
       if (proximo) {
         audioRef.current?.pause();
+        if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+        }
         setHablando(false);
       }
       return proximo;
