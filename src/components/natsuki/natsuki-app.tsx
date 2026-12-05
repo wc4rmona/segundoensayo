@@ -575,7 +575,8 @@ export function NatsukiApp() {
           while (true) {
             const corte = bufferVoz.search(/[.!?…](?:["'”’)]*)\s+/);
             if (corte < 0) break;
-            const fin = corte + 1 + ((bufferVoz.slice(corte + 1).match(/^["'”’)]*/) ?? [''])[0].length;
+            const cierre = (bufferVoz.slice(corte + 1).match(/^["'”’)]*/) ?? [''])[0].length;
+            const fin = corte + 1 + cierre;
             const frase = bufferVoz.slice(0, fin).trim();
             bufferVoz = bufferVoz.slice(fin).trimStart();
             encolarFrase(frase);
@@ -604,6 +605,7 @@ export function NatsukiApp() {
           }
           if (!synth || silencioRef.current) {
             setMsgs((prev) => prev.map((m) => m.id === id ? { ...m, text: definitivo || textoVisible } : m));
+            if (!synth && !silencioRef.current && definitivo) void pedirVoz(definitivo, id);
           } else if (bufferVoz.trim()) {
             encolarFrase(bufferVoz);
             bufferVoz = '';
