@@ -256,11 +256,21 @@ export async function resolverContexto(c: {
   lon?: number;
   fuente?: 'gps' | 'zona';
   tz?: string;
+  clima?: string;
+  consultarExterno?: boolean;
 }): Promise<NatsukiContext> {
   const hora = c.hora ?? 'hora desconocida';
   let lugar = c.lugar ?? '';
   let fuente: 'gps' | 'zona' = c.fuente === 'gps' ? 'gps' : 'zona';
-  let clima = 'no disponible ahora';
+  let clima = c.clima?.trim() || 'no disponible ahora';
+
+  // El chat no debe bloquearse consultando geocodificación/clima en cada turno.
+  // El endpoint /contexto actualiza esos datos por separado y el cliente los reutiliza.
+  if (c.consultarExterno === false) {
+    const z = zonaALugar(c.tz);
+    if (!lugar) lugar = z?.lugar ?? 'tu zona';
+    return { hora, lugar, clima, fuente };
+  }
 
   const lat = typeof c.lat === 'number' ? c.lat : undefined;
   const lon = typeof c.lon === 'number' ? c.lon : undefined;
