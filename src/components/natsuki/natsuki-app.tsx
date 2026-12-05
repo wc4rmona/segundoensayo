@@ -683,13 +683,14 @@ export function NatsukiApp() {
           ? saludoEmergencia(memoria.length > 0)
           : respuestaEmergencia(mensaje ?? '');
         const id = idRef.current++;
-        setMsgs((prev) => [...prev, { id, role: 'natsuki', text: em.reply }]);
+        setMsgs((prev) => [
+          ...prev.filter((m) => m.text.trim().length > 0),
+          { id, role: 'natsuki', text: em.reply },
+        ]);
         if (!silencioRef.current) {
           const hablo = hablarWeb(limpiarParaVoz(em.reply));
           if (!hablo) void pedirVoz(em.reply, id);
           iniciarHablaVisual(em.reply, undefined, !hablo);
-        } else {
-          setMsgs((prev) => [...prev, { id, role: 'natsuki', text: em.reply }]);
         }
       } finally {
         setPensando(false);
@@ -770,6 +771,9 @@ export function NatsukiApp() {
       silencioRef.current = proximo;
       if (proximo) {
         audioRef.current?.pause();
+        if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+        }
         setHablando(false);
       }
       return proximo;
