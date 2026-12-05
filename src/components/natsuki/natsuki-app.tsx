@@ -679,6 +679,9 @@ export function NatsukiApp() {
         }
       } catch (error) {
         console.error('[natsuki] streaming fallback:', error instanceof Error ? error.message : error);
+        if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+        }
         const em = saludo
           ? saludoEmergencia(memoria.length > 0)
           : respuestaEmergencia(mensaje ?? '');
@@ -724,6 +727,10 @@ export function NatsukiApp() {
       enviar(t);
     });
     if (!rec) return;
+    // Al comenzar a escucharte, Natsuki cede la palabra inmediatamente.
+    audioRef.current?.pause();
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    setHablando(false);
     rec.onerror = () => setGrabando(false);
     recRef.current = rec;
     setInteractuado(true);
