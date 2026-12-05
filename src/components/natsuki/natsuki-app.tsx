@@ -499,7 +499,7 @@ export function NatsukiApp() {
       try {
         const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
         const ahora = new Date();
-        const hora = \`\${ahora.toLocaleDateString('es-CO', { weekday: 'long' })} \${ahora.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })}\`;
+        const hora = `${ahora.toLocaleDateString('es-CO', { weekday: 'long' })} ${ahora.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })}`;
         const id = idRef.current++;
         setMsgs((prev) => [...prev, { id, role: 'natsuki', text: '' }]);
 
@@ -634,7 +634,7 @@ export function NatsukiApp() {
         });
         if (!r.ok || !r.body) {
           const detalle = await r.text();
-          throw new Error(detalle || \`HTTP \${r.status}\`);
+          throw new Error(detalle || `HTTP ${r.status}`);
         }
 
         const reader = r.body.getReader();
