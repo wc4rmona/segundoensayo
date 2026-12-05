@@ -16,7 +16,7 @@ export const runtime = 'nodejs';
 export const maxDuration = 60;
 
 const VOCES = ['es-CO-SalomeNeural', 'es-MX-DaliaNeural', 'es-ES-ElviraNeural'];
-const MAX = 3000; // evita dividir una respuesta normal y crear pausas entre archivos
+const MAX = 3400; // coincide con el límite del endpoint: una respuesta normal viaja en un solo audio
 
 // XML-escape: la voz puede citar texto con <, &, comillas — el SSML se rompe.
 function escXml(t: string): string {
@@ -50,8 +50,6 @@ function trozos(texto: string): string[] {
   if (cur.trim()) partes.push(cur.trim());
   return partes.slice(0, 4);
 }
-
-const dormir = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 
 async function sintetizaElevenLabs(input: string): Promise<{ mp3: Buffer; voz: string } | null> {
@@ -91,29 +89,21 @@ async function sintetizaElevenLabs(input: string): Promise<{ mp3: Buffer; voz: s
   return { mp3, voz: `elevenlabs:${model}` };
 }
 
-// Sintetiza un trozo probando las voces en orden (con 1 reintento corto).
+// Prueba cada voz una sola vez. Los reintentos dobles multiplicaban la espera
+// cuando el servicio Edge TTS estaba lento; si falla, el navegador toma el relevo.
 async function sintetiza(input: string): Promise<{ mp3: Buffer; voz: string } | null> {
   const limpio = escXml(input);
-  for (let i = 0; i < VOCES.length; i++) {
-    for (let intento = 0; intento < 2; intento++) {
-      try {
-        const tts = new MsEdgeTTS();
-        await tts.setMetadata(VOCES[i], OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3);
-        const legible = tts.toStream(limpio);
-        const partes: Buffer[] = [];
-        for await (const c of legible.audioStream) partes.push(Buffer.from(c));
-        const mp3 = Buffer.concat(partes);
-        if (mp3.length > 800) return { mp3, voz: VOCES[i] };
-        throw new Error('audio vacío');
-      } catch (e) {
-        const msg = String(e instanceof Error ? e.message : e);
-        // voz caída o red mala: pasa a la siguiente; pico de red: reintenta
-        if (intento === 0 && /timeout|fetch|ECONN|closed/i.test(msg)) {
-          await dormir(700 + Math.random() * 500);
-          continue;
-        }
-        break;
-      }
+  for (const voz of VOCES) {
+    try {
+      const tts = new MsEdgeTTS();
+      await tts.setMetadata(voz, OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3);
+      const legible = tts.toStream(limpio);
+      const partes: Buffer[] = [];
+      for await (const c of legible.audioStream) partes.push(Buffer.from(c));
+      const mp3 = Buffer.concat(partes);
+      if (mp3.length > 800) return { mp3, voz };
+    } catch (e) {
+      console.warn('[natsuki/voice] voz no disponible:', voz, e instanceof Error ? e.message : String(e));
     }
   }
   return null;
