@@ -185,8 +185,10 @@ export async function POST(req: NextRequest) {
         }
         buffer += decoder.decode();
         if (buffer.trim()) procesarLinea(buffer.trim());
+        if (req.signal.aborted || upstreamAbort.signal.aborted) return;
         finalizar();
       } catch (error) {
+        if (req.signal.aborted || upstreamAbort.signal.aborted) return;
         const em = body.saludo ? saludoEmergencia(memoria.length > 0) : respuestaEmergencia(body.mensaje ?? '');
         evento(controller, {
           type: 'done',
