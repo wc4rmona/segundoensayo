@@ -507,6 +507,10 @@ export function NatsukiApp() {
         const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
         const ahora = new Date();
         const hora = `${ahora.toLocaleDateString('es-CO', { weekday: 'long' })} ${ahora.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })}`;
+        const historial = msgs.slice(-16)
+          .filter((m) => m.id !== abortedReplyIdRef.current)
+          .map((m) => ({ role: m.role === 'natsuki' ? 'assistant' : 'user', content: m.text }));
+        abortedReplyIdRef.current = null;
         const id = idRef.current++;
         respuestaId = id;
         setMsgs((prev) => [...prev, { id, role: 'natsuki', text: '' }]);
@@ -629,9 +633,7 @@ export function NatsukiApp() {
           body: JSON.stringify({
             mensaje,
             saludo,
-            historial: msgs.slice(-16)
-              .filter((m) => m.id !== abortedReplyIdRef.current)
-              .map((m) => ({ role: m.role === 'natsuki' ? 'assistant' : 'user', content: m.text })),
+            historial,
             memoria,
             contexto: {
               hora,
