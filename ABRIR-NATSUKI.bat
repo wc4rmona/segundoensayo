@@ -44,7 +44,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreferen
 if errorlevel 1 goto :error
 
 cd /d "%APP_DIR%"
-echo [3/4] Instalando dependencias (solo la primera vez)...
+echo [3/4] Instalando dependencias...
 call npm.cmd ci
 if errorlevel 1 goto :error
 
