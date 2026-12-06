@@ -56,10 +56,10 @@ if errorlevel 1 goto :error
 
 echo.
 echo Iniciando Natsuki en el puerto exclusivo %NAT_PORT%...
-start "Natsuki - Servidor" cmd.exe /k "cd /d "%APP_DIR%" ^& set PORT=%NAT_PORT% ^& set HOSTNAME=127.0.0.1 ^& call npm.cmd run start"
+start "Natsuki - Servidor" /D "%APP_DIR%" cmd.exe /k "set PORT=%NAT_PORT% && set HOSTNAME=127.0.0.1 && call npm.cmd run start"
 
 echo Esperando a que Natsuki responda...
-powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; $ready=$false; for($i=0;$i -lt 60;$i++){try{$r=Invoke-WebRequest -Uri '%NAT_URL%' -UseBasicParsing -TimeoutSec 2; if($r.StatusCode -eq 200 -and $r.Content -match 'Natsuki'){$ready=$true; break}}catch{}; Start-Sleep -Seconds 2}; if(-not $ready){throw 'Natsuki no respondio en el puerto %NAT_PORT% dentro del tiempo esperado.'}"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; $ready=$false; for($i=0;$i -lt 60;$i++){try{$r=Invoke-WebRequest -Uri '%NAT_URL%' -UseBasicParsing -TimeoutSec 2; if($r.StatusCode -eq 200){$ready=$true; break}}catch{}; Start-Sleep -Seconds 2}; if(-not $ready){throw 'Natsuki no respondio en el puerto %NAT_PORT% dentro del tiempo esperado.'}"
 if errorlevel 1 goto :error
 
 echo.
