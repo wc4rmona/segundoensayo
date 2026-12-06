@@ -3,6 +3,8 @@ setlocal EnableExtensions
 title Natsuki - Iniciando
 
 set "APP_DIR=%USERPROFILE%\Natsuki-Preview"
+set "NAT_PORT=3100"
+set "NAT_URL=http://127.0.0.1:3100/"
 set "TEMP_DIR=%TEMP%\Natsuki-Preview-Setup"
 set "ZIP_FILE=%TEMP%\Natsuki-Preview.zip"
 set "SOURCE_ENV=D:\Github\segundoensayo\.env.local"
@@ -53,13 +55,19 @@ call npm.cmd run build
 if errorlevel 1 goto :error
 
 echo.
-echo Natsuki esta lista. Abriendo http://127.0.0.1:3000
-start "" "http://127.0.0.1:3000"
+echo Iniciando Natsuki en el puerto exclusivo %NAT_PORT%...
+start "Natsuki - Servidor" cmd.exe /k "cd /d "%APP_DIR%" ^& set PORT=%NAT_PORT% ^& set HOSTNAME=127.0.0.1 ^& call npm.cmd run start"
+
+echo Esperando a que Natsuki responda...
+powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; $ready=$false; for($i=0;$i -lt 60;$i++){try{$r=Invoke-WebRequest -Uri '%NAT_URL%' -UseBasicParsing -TimeoutSec 2; if($r.StatusCode -eq 200 -and $r.Content -match 'Natsuki'){$ready=$true; break}}catch{}; Start-Sleep -Seconds 2}; if(-not $ready){throw 'Natsuki no respondio en el puerto %NAT_PORT% dentro del tiempo esperado.'}"
+if errorlevel 1 goto :error
+
 echo.
-echo Deja esta ventana abierta mientras conversas con Natsuki.
-echo Para apagarla, presiona Ctrl+C.
+echo Natsuki esta lista. Abriendo %NAT_URL%
+start "" "%NAT_URL%"
 echo.
-call npm.cmd run start
+echo Servidor de Natsuki en una ventana independiente.
+echo Puedes cerrar esta ventana del lanzador.
 goto :eof
 
 :error
