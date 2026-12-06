@@ -467,7 +467,6 @@ export function NatsukiApp() {
         const r = await fetch('/api/natsuki/voice', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          signal: controller.signal,
           body: JSON.stringify({ texto: limpiarParaVoz(texto) }),
         });
         const j = (await r.json()) as { chunks?: string[]; duracion?: number };
@@ -621,6 +620,7 @@ export function NatsukiApp() {
         const r = await fetch('/api/natsuki/chat/stream', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
           body: JSON.stringify({
             mensaje,
             saludo,
