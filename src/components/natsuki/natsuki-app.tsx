@@ -499,11 +499,13 @@ export function NatsukiApp() {
       setPensando(true);
       const controller = new AbortController();
       chatAbortRef.current = controller;
+      let respuestaId: number | null = null;
       try {
         const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
         const ahora = new Date();
         const hora = `${ahora.toLocaleDateString('es-CO', { weekday: 'long' })} ${ahora.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })}`;
         const id = idRef.current++;
+        respuestaId = id;
         setMsgs((prev) => [...prev, { id, role: 'natsuki', text: '' }]);
 
         // La voz del navegador comienza por frases completas mientras el LLM
@@ -692,11 +694,10 @@ export function NatsukiApp() {
         const em = saludo
           ? saludoEmergencia(memoria.length > 0)
           : respuestaEmergencia(mensaje ?? '');
-        const id = idRef.current++;
-        setMsgs((prev) => [
-          ...prev.filter((m) => m.text.trim().length > 0),
-          { id, role: 'natsuki', text: em.reply },
-        ]);
+        const id = respuestaId ?? idRef.current++;
+        setMsgs((prev) => respuestaId !== null
+          ? prev.map((m) => m.id === id ? { ...m, text: em.reply, audio: undefined } : m)
+          : [...prev, { id, role: 'natsuki', text: em.reply }]);
         if (!silencioRef.current) {
           const hablo = hablarWeb(limpiarParaVoz(em.reply));
           if (!hablo) void pedirVoz(em.reply, id);
