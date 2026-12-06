@@ -17,10 +17,13 @@ if (!fs.existsSync(server)) {
 }
 
 process.env.NODE_ENV = 'production';
-process.env.PORT ??= '3000';
+// Normaliza variables de red: un espacio al final de HOSTNAME impide
+// que Node resuelva incluso una dirección IP literal en Windows.
+process.env.PORT = (process.env.PORT ?? '3000').trim() || '3000';
 // Solo accesible desde este PC por defecto. Para acceso desde la red local,
 // define HOSTNAME=0.0.0.0 antes de iniciar el proceso.
-process.env.HOSTNAME ??= '127.0.0.1';
+process.env.HOSTNAME = (process.env.HOSTNAME ?? '').trim() || '127.0.0.1';
+console.log(`[Natsuki] Escuchando en ${process.env.HOSTNAME}:${process.env.PORT}`);
 
 const provider = process.env.NATSUKI_LLM_PROVIDER ??
   (process.env.OPENAI_API_KEY ? 'openai' : process.env.ZAI_API_KEY ? 'zai' : 'unconfigured');
