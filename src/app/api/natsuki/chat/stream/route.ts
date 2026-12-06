@@ -93,6 +93,7 @@ export async function POST(req: NextRequest) {
     ? `${instruccion}\n\n(Responde con rigor, en español hablado paisa, sin listas innecesarias.)`
     : `${instruccion}\n\n(Contesta al toque: corto, hablado y paisa.)`;
 
+  const upstreamAbort = new AbortController();
   let upstream: Response;
   try {
     upstream = await fetch(`${base.replace(/\/$/, '')}/chat/completions`, {
@@ -120,7 +121,6 @@ export async function POST(req: NextRequest) {
     return Response.json({ error: `LLM ${upstream.status}: ${detail}` }, { status: 502 });
   }
 
-  const upstreamAbort = new AbortController();
   let upstreamReader: ReadableStreamDefaultReader<Uint8Array> | null = null;
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
