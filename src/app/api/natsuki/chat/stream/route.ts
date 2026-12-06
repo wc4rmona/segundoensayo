@@ -53,16 +53,25 @@ export async function POST(req: NextRequest) {
     return new Response('mensaje vacío', { status: 400 });
   }
 
+  // Mantiene la misma selección de proveedor que /api/natsuki/chat.
+  // Sin proveedor explícito, prioriza OpenAI, después Z.ai API.
   const provider = process.env.NATSUKI_LLM_PROVIDER ??
-    (process.env.ZAI_API_KEY ? 'zai' : process.env.NATSUKI_LLM_API_KEY ? 'custom' : 'unconfigured');
-  const key = provider === 'zai' ? process.env.ZAI_API_KEY : process.env.NATSUKI_LLM_API_KEY;
-  const base = provider === 'zai'
-    ? (process.env.ZAI_BASE_URL ?? 'https://api.z.ai/api/paas/v4')
-    : process.env.NATSUKI_LLM_BASE_URL;
-  const model = process.env.NATSUKI_LLM_MODEL ?? (provider === 'zai' ? 'glm-4.7-flash' : '');
+    (process.env.OPENAI_API_KEY ? 'openai' : process.env.ZAI_API_KEY ? 'zai' : 'unconfigured');
+  const key = provider === 'openai'
+    ? process.env.OPENAI_API_KEY
+    : provider === 'zai'
+      ? process.env.ZAI_API_KEY
+      : process.env.NATSUKI_LLM_API_KEY;
+  const base = provider === 'openai'
+    ? (process.env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1')
+    : provider === 'zai'
+      ? (process.env.ZAI_BASE_URL ?? 'https://api.z.ai/api/paas/v4')
+      : process.env.NATSUKI_LLM_BASE_URL;
+  const model = process.env.NATSUKI_LLM_MODEL ??
+    (provider === 'openai' ? 'gpt-6.2-sol' : provider === 'zai' ? 'glm-4.6' : '');
 
   if (!key || !base || !model || provider === 'zai-sdk' || provider === 'unconfigured') {
-    return Response.json({ error: 'Streaming requiere un proveedor OpenAI-compatible configurado.' }, { status: 503 });
+    return Response.json({ error: 'Streaming requiere un proveedor OpenAI-compatible configurado. Revisa NATSUKI_LLM_PROVIDER y sus credenciales.' }, { status: 503 });
   }
 
   let ctx;
