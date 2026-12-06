@@ -626,30 +626,49 @@ export function NatsukiApp() {
           comprobarFinVoz();
         };
 
+        const payload = {
+          mensaje,
+          saludo,
+          historial,
+          memoria,
+          contexto: {
+            hora,
+            lugar: ctx?.lugar,
+            clima: ctx?.clima,
+            consultarExterno: false,
+            lat: geoRef.current?.lat,
+            lon: geoRef.current?.lon,
+            fuente: geoRef.current ? 'gps' as const : 'zona' as const,
+            tz,
+          },
+        };
         const r = await fetch('/api/natsuki/chat/stream', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           signal: controller.signal,
-          body: JSON.stringify({
-            mensaje,
-            saludo,
-            historial,
-            memoria,
-            contexto: {
-              hora,
-              lugar: ctx?.lugar,
-              clima: ctx?.clima,
-              consultarExterno: false,
-              lat: geoRef.current?.lat,
-              lon: geoRef.current?.lon,
-              fuente: geoRef.current ? 'gps' : 'zona',
-              tz,
-            },
-          }),
+          body: JSON.stringify(payload),
         });
         if (!r.ok || !r.body) {
-          const detalle = await r.text();
-          throw new Error(detalle || `HTTP ${r.status}`);
+          // Compatibilidad: si el proveedor no ofrece streaming (por ejemplo,
+          // el SDK Z.ai del entorno original), conserva el cerebro normal.
+          const fallback = await fetch('/api/natsuki/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: controller.signal,
+            body: JSON.stringify(payload),
+          });
+          if (!fallback.ok) {
+            const detalle = await fallback.text();
+            throw new Error(detalle || `HTTP ${fallback.status}`);
+          }
+          const respuesta = await fallback.json() as {
+            reply?: string; mood?: NatsukiMood; ropa?: RopaId;
+            memoria?: string[]; memoriaCambio?: boolean;
+            contextoUsado?: { lugar: string; clima: string; fuente: 'gps' | 'zona' };
+            degradada?: boolean;
+          };
+          aplicarFinal(respuesta);
+          return;
         }
 
         const reader = r.body.getReader();
