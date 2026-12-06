@@ -163,6 +163,7 @@ export function NatsukiApp() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const recRef = useRef<Reconocimiento | null>(null);
+  const chatAbortRef = useRef<AbortController | null>(null);
   const geoRef = useRef<{ lat: number; lon: number } | null>(null);
   const idRef = useRef(1);
   const silencioRef = useRef(false);
@@ -466,6 +467,7 @@ export function NatsukiApp() {
         const r = await fetch('/api/natsuki/voice', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
           body: JSON.stringify({ texto: limpiarParaVoz(texto) }),
         });
         const j = (await r.json()) as { chunks?: string[]; duracion?: number };
@@ -496,6 +498,8 @@ export function NatsukiApp() {
     async (mensaje: string | null, saludo = false) => {
       if (pensando) return;
       setPensando(true);
+      const controller = new AbortController();
+      chatAbortRef.current = controller;
       try {
         const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
         const ahora = new Date();
@@ -678,6 +682,9 @@ export function NatsukiApp() {
           aplicarFinal({ reply: texto, mood: 'base' });
         }
       } catch (error) {
+        // Si Wil interrumpe para hablar, no insertar una respuesta de emergencia
+        // ni dejar que el turno cancelado contamine la conversación.
+        if (controller.signal.aborted) return;
         console.error('[natsuki] streaming fallback:', error instanceof Error ? error.message : error);
         if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
           window.speechSynthesis.cancel();
@@ -696,6 +703,7 @@ export function NatsukiApp() {
           iniciarHablaVisual(em.reply, undefined, !hablo);
         }
       } finally {
+        if (chatAbortRef.current === controller) chatAbortRef.current = null;
         setPensando(false);
       }
     },
@@ -727,7 +735,11 @@ export function NatsukiApp() {
       enviar(t);
     });
     if (!rec) return;
-    // Al comenzar a escucharte, Natsuki cede la palabra inmediatamente.
+    // Al comenzar a escucharte, cancela también la petición LLM en curso:
+    // no debe seguir generando texto ni voz mientras Wil habla.
+    chatAbortRef.current?.abort();
+    chatAbortRef.current = null;
+    setPensando(false);
     audioRef.current?.pause();
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     setHablando(false);
