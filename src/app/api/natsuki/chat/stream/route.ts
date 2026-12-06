@@ -108,7 +108,7 @@ export async function POST(req: NextRequest) {
           { role: 'user', content: instruccionFinal },
         ],
       }),
-      signal: AbortSignal.timeout(26000),
+      signal: AbortSignal.any([req.signal, upstreamAbort.signal, AbortSignal.timeout(26000)]),
     });
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
@@ -120,9 +120,12 @@ export async function POST(req: NextRequest) {
     return Response.json({ error: `LLM ${upstream.status}: ${detail}` }, { status: 502 });
   }
 
+  const upstreamAbort = new AbortController();
+  let upstreamReader: ReadableStreamDefaultReader<Uint8Array> | null = null;
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       const reader = upstream.body!.getReader();
+      upstreamReader = reader;
       const decoder = new TextDecoder();
       let buffer = '';
       let raw = '';
@@ -198,10 +201,14 @@ export async function POST(req: NextRequest) {
         controller.close();
       } finally {
         reader.releaseLock();
+        if (upstreamReader === reader) upstreamReader = null;
       }
     },
     cancel() {
-      upstream.body?.cancel().catch(() => undefined);
+      upstreamAbort.abort();
+      if (upstreamReader) {
+        void upstreamReader.cancel().catch(() => undefined);
+      }
     },
   });
 
