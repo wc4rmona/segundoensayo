@@ -165,6 +165,7 @@ export function NatsukiApp() {
   const recRef = useRef<Reconocimiento | null>(null);
   const chatAbortRef = useRef<AbortController | null>(null);
   const pensandoRef = useRef(false);
+  const abortedReplyIdRef = useRef<number | null>(null);
   const geoRef = useRef<{ lat: number; lon: number } | null>(null);
   const idRef = useRef(1);
   const silencioRef = useRef(false);
@@ -628,7 +629,9 @@ export function NatsukiApp() {
           body: JSON.stringify({
             mensaje,
             saludo,
-            historial: msgs.slice(-16).map((m) => ({ role: m.role === 'natsuki' ? 'assistant' : 'user', content: m.text })),
+            historial: msgs.slice(-16)
+              .filter((m) => m.id !== abortedReplyIdRef.current)
+              .map((m) => ({ role: m.role === 'natsuki' ? 'assistant' : 'user', content: m.text })),
             memoria,
             contexto: {
               hora,
@@ -688,7 +691,13 @@ export function NatsukiApp() {
       } catch (error) {
         // Si Wil interrumpe para hablar, no insertar una respuesta de emergencia
         // ni dejar que el turno cancelado contamine la conversación.
-        if (controller.signal.aborted) return;
+        if (controller.signal.aborted) {
+          if (respuestaId !== null) {
+            abortedReplyIdRef.current = respuestaId;
+            setMsgs((prev) => prev.filter((m) => m.id !== respuestaId));
+          }
+          return;
+        }
         console.error('[natsuki] streaming fallback:', error instanceof Error ? error.message : error);
         if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
           window.speechSynthesis.cancel();
