@@ -2,7 +2,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
-import { loadEnvConfig } from '@next/env';
+import nextEnv from '@next/env';
+const { loadEnvConfig } = nextEnv;
 
 // El servidor standalone no debe depender de que el proceso padre haya
 // exportado manualmente las variables. Carga .env.local y los archivos
