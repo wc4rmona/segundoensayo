@@ -810,6 +810,16 @@ export function NatsukiApp() {
 
   // ---------- render del escenario ----------
   const outfitActual = useMemo(() => outfitDe(outfit), [outfit]);
+  // Estado de presencia visible: refleja la actividad real del asistente.
+  const estadoPresencia = grabando
+    ? 'escuchándote'
+    : pensando
+      ? 'pensando'
+      : hablando
+        ? 'hablando'
+        : interactuado
+          ? 'contigo'
+          : 'en línea';
 
   return (
     <div
@@ -900,8 +910,11 @@ export function NatsukiApp() {
                     <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-violet-400" />
                   </span>
                   <span className="text-[22px] font-bold tracking-tight leading-none">NATSUKI</span>
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/55">
-                    en línea
+                  <span
+                    className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/65"
+                    aria-live="polite"
+                  >
+                    {estadoPresencia}
                   </span>
                 </div>
                 <p className="mt-1 text-[12.5px] text-white/60">
