@@ -164,6 +164,7 @@ export function NatsukiApp() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const recRef = useRef<Reconocimiento | null>(null);
   const chatAbortRef = useRef<AbortController | null>(null);
+  const pensandoRef = useRef(false);
   const geoRef = useRef<{ lat: number; lon: number } | null>(null);
   const idRef = useRef(1);
   const silencioRef = useRef(false);
@@ -495,7 +496,8 @@ export function NatsukiApp() {
   // ---------- cerebro ----------
   const hablar = useCallback(
     async (mensaje: string | null, saludo = false) => {
-      if (pensando) return;
+      if (pensandoRef.current) return;
+      pensandoRef.current = true;
       setPensando(true);
       const controller = new AbortController();
       chatAbortRef.current = controller;
@@ -704,25 +706,28 @@ export function NatsukiApp() {
           iniciarHablaVisual(em.reply, undefined, !hablo);
         }
       } finally {
-        if (chatAbortRef.current === controller) chatAbortRef.current = null;
-        setPensando(false);
+        if (chatAbortRef.current === controller) {
+          chatAbortRef.current = null;
+          pensandoRef.current = false;
+          setPensando(false);
+        }
       }
     },
-    [pensando, msgs, memoria, ctx, hablando, cambiarRopa, hablarWeb, pedirVoz, iniciarHablaVisual, outfit]
+    [msgs, memoria, ctx, hablando, cambiarRopa, hablarWeb, pedirVoz, iniciarHablaVisual, outfit]
   );
 
   // ---------- acciones ----------
   const enviar = useCallback(
     (texto: string) => {
       const t = texto.trim();
-      if (!t || pensando) return;
+      if (!t || pensandoRef.current) return;
       setInteractuado(true);
       if (RE_PEDIDO_ROPA.test(t)) pedidoRopaRef.current = true;
       setEntrada('');
       setMsgs((prev) => [...prev, { id: idRef.current++, role: 'user', text: t }]);
       void hablar(t);
     },
-    [pensando, hablar]
+    [hablar]
   );
 
   const toggleMic = useCallback(() => {
@@ -740,6 +745,7 @@ export function NatsukiApp() {
     // no debe seguir generando texto ni voz mientras Wil habla.
     chatAbortRef.current?.abort();
     chatAbortRef.current = null;
+    pensandoRef.current = false;
     setPensando(false);
     audioRef.current?.pause();
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
