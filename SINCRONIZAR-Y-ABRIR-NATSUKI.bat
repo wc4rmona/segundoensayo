@@ -12,9 +12,9 @@ set "LOG_FILE=%USERPROFILE%\Natsuki-sync.log"
 where git.exe >nul 2>nul
 if errorlevel 1 (
   echo ERROR: Git no esta instalado.
-  echo Instala GitHub Desktop desde https://desktop.github.com/ y vuelve a ejecutar este archivo.
+  echo Instala Git for Windows desde https://git-scm.com/download/win y vuelve a ejecutar este archivo.
   echo Git no encontrado.>>"%LOG_FILE%"
-  start "" "https://desktop.github.com/"
+  start "" "https://git-scm.com/download/win"
   pause
   exit /b 1
 )
