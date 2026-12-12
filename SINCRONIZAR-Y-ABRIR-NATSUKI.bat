@@ -23,7 +23,12 @@ git -C "%LOCAL_DIR%" rev-parse --show-toplevel >nul 2>nul
 if not errorlevel 1 (
   for /f "delims=" %%I in ('git -C "%LOCAL_DIR%" rev-parse --show-toplevel') do set "APP_DIR=%%I"
 ) else (
-  set "APP_DIR=%USERPROFILE%\Natsuki-Dev"
+  rem Reutiliza la carpeta de desarrollo conocida del laptop si existe.
+  if exist "D:\Github\segundoensayo\.git" (
+    set "APP_DIR=D:\Github\segundoensayo"
+  ) else (
+    set "APP_DIR=%USERPROFILE%\Natsuki-Dev"
+  )
   if not exist "%APP_DIR%\.git" (
     if exist "%APP_DIR%" (
       echo ERROR: Existe %APP_DIR% pero no es un repositorio Git. No lo modificare.
