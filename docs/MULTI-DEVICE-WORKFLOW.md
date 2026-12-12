@@ -6,7 +6,7 @@ El desarrollo activo se realiza en `feature/natsuki-streaming-conversation`. No 
 
 ## Preparación de cada equipo
 
-1. Instalar GitHub Desktop (incluye Git): https://desktop.github.com/
+1. Instalar Git for Windows: https://git-scm.com/download/win. GitHub Desktop es opcional para revisar y publicar commits: https://desktop.github.com/
 2. En el primer uso, ejecutar `SINCRONIZAR-Y-ABRIR-NATSUKI.bat` descargado desde la rama de trabajo. Si no está dentro de una copia Git, el script clona el proyecto en `%USERPROFILE%\Natsuki-Dev`.
 3. El script verifica la rama, comprueba que no haya cambios locales sin guardar, actualiza con `git pull --ff-only`, instala dependencias y arranca Next en `http://127.0.0.1:3000`.
 4. En el otro equipo, repetir el mismo paso para recibir los commits publicados.
