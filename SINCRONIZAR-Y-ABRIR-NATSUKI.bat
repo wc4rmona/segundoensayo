@@ -23,22 +23,24 @@ git -C "%LOCAL_DIR%" rev-parse --show-toplevel >nul 2>nul
 if not errorlevel 1 (
   for /f "delims=" %%I in ('git -C "%LOCAL_DIR%" rev-parse --show-toplevel') do set "APP_DIR=%%I"
 ) else (
-  rem Reutiliza la carpeta de desarrollo conocida del laptop si existe.
+  rem Reutiliza la carpeta conocida del laptop si existe; en otro caso usa Natsuki-Dev.
   if exist "D:\Github\segundoensayo\.git" (
     set "APP_DIR=D:\Github\segundoensayo"
   ) else (
     set "APP_DIR=%USERPROFILE%\Natsuki-Dev"
   )
-  if not exist "%APP_DIR%\.git" (
-    if exist "%APP_DIR%" (
-      echo ERROR: Existe %APP_DIR% pero no es un repositorio Git. No lo modificare.
-      pause
-      exit /b 1
-    )
-    echo Primera preparacion de Natsuki en este equipo...
-    git clone --branch "%WORK_BRANCH%" --single-branch "%REPO_URL%" "%APP_DIR%"
-    if errorlevel 1 goto :error
+)
+
+rem La clonacion se hace fuera del bloque IF para evitar expansion prematura de APP_DIR.
+if not exist "%APP_DIR%\.git" (
+  if exist "%APP_DIR%" (
+    echo ERROR: Existe "%APP_DIR%" pero no es un repositorio Git. No lo modificare.
+    goto :error
   )
+  echo Primera preparacion de Natsuki en este equipo...
+  echo Destino: "%APP_DIR%"
+  git clone --branch "%WORK_BRANCH%" --single-branch "%REPO_URL%" "%APP_DIR%"
+  if errorlevel 1 goto :error
 )
 
 cd /d "%APP_DIR%"
