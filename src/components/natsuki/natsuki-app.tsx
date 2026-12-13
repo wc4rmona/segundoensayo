@@ -429,7 +429,10 @@ export function NatsukiApp() {
         const synth = window.speechSynthesis;
         synth.cancel();
         const v = vozEspañola();
-        const tono = v ? tonoFemenino(v.name) : { pitch: 1.28, feminizada: true };
+        // Nunca usar la voz predeterminada del sistema: puede ser de otro idioma.
+        // Si no hay voz española identificada, el servidor Edge TTS toma el relevo.
+        if (!v) return false;
+        const tono = tonoFemenino(v.name);
         const frase = limpiarParaVoz(texto);
         if (!frase) return false;
         if (visualTimerRef.current) clearTimeout(visualTimerRef.current);
@@ -517,7 +520,10 @@ export function NatsukiApp() {
 
         // La voz del navegador comienza por frases completas mientras el LLM
         // sigue generando. El texto se revela al iniciar cada frase hablada.
-        const usarVozWeb = !silencioRef.current && typeof window !== 'undefined' && 'speechSynthesis' in window;
+        // La voz del navegador estaba seleccionando voces del sistema (en este PC, rusa).
+        // El texto sigue llegando en streaming; el audio se genera con Salomé Neural
+        // desde /api/natsuki/voice al terminar la respuesta.
+        const usarVozWeb = false;
         const synth = usarVozWeb ? window.speechSynthesis : null;
         if (synth) synth.cancel();
         let raw = '';
