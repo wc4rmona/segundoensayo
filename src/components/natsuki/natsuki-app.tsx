@@ -737,9 +737,11 @@ export function NatsukiApp() {
           ? prev.map((m) => m.id === id ? { ...m, text: em.reply, audio: undefined } : m)
           : [...prev, { id, role: 'natsuki', text: em.reply }]);
         if (!silencioRef.current) {
-          const hablo = hablarWeb(limpiarParaVoz(em.reply));
-          if (!hablo) void pedirVoz(em.reply, id);
-          iniciarHablaVisual(em.reply, undefined, !hablo);
+          // En errores del streaming no usar el sintetizador del navegador:
+          // en algunos equipos devuelve una voz de idioma incorrecto.
+          // Priorizar siempre el endpoint neural es-CO Salomé.
+          void pedirVoz(em.reply, id);
+          iniciarHablaVisual(em.reply, undefined, true);
         }
       } finally {
         if (chatAbortRef.current === controller) {
